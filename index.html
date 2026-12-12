@@ -1,0 +1,2756 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>体育館・教室デザイナー</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    /* Custom subtle scrollbars for sidebars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d1d5db;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #9ca3af;
+    }
+    canvas {
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="bg-[#f8f8f6] text-gray-800 h-screen w-screen overflow-hidden flex flex-col">
+
+  <!-- ==================== TOP HEADER BAR ==================== -->
+  <header class="h-14 bg-white border-b border-gray-200 px-3 sm:px-5 flex items-center justify-between shrink-0 z-30">
+    <!-- Left: Mobile Menu Button + Logo & Title -->
+    <div class="flex items-center gap-2.5">
+      <button id="btnToggleLeftSidebar" type="button" class="lg:hidden p-2 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 active:bg-gray-100" title="備品メニュー">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+
+      <!-- App Logo Icon -->
+      <div class="w-8 h-8 rounded-lg bg-[#1b5e43] flex items-center justify-center shadow-xs shrink-0">
+        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="3" y="5" width="18" height="14" rx="1.5" />
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <circle cx="12" cy="12" r="2.5" />
+          <line x1="7" y1="5" x2="7" y2="19" stroke-opacity="0.6" />
+          <line x1="17" y1="5" x2="17" y2="19" stroke-opacity="0.6" />
+        </svg>
+      </div>
+      <div class="flex items-center gap-2">
+        <h1 class="text-base sm:text-lg font-bold tracking-tight text-gray-800">体育館・教室デザイナー</h1>
+        <span id="roomTypeBadge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#e5f3ec] text-[#1b5e43] border border-[#96c9af]">
+          体育館 (30×20m)
+        </span>
+      </div>
+    </div>
+
+    <!-- Right: Action Buttons (Clear, Undo, Redo, Export Photo) -->
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <button id="btnClearAll" type="button" class="px-2.5 sm:px-3.5 py-1.5 rounded-md border border-red-200 bg-white hover:bg-red-50 text-red-600 text-xs sm:text-sm font-medium transition cursor-pointer">
+        すべて消す
+      </button>
+      <button id="btnUndo" type="button" disabled class="px-2.5 sm:px-3 py-1.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:pointer-events-none text-gray-700 text-xs sm:text-sm font-medium flex items-center gap-1 transition cursor-pointer">
+        <span>↶</span><span class="hidden sm:inline">戻す</span>
+      </button>
+      <button id="btnRedo" type="button" disabled class="px-2.5 sm:px-3 py-1.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:pointer-events-none text-gray-700 text-xs sm:text-sm font-medium flex items-center gap-1 transition cursor-pointer">
+        <span>↷</span><span class="hidden sm:inline">進む</span>
+      </button>
+      <button id="btnExportPNG" type="button" class="px-3 sm:px-4 py-1.5 rounded-md bg-[#1b5e43] hover:bg-[#154b35] active:bg-[#103b29] text-white text-xs sm:text-sm font-medium flex items-center gap-1 shadow-xs transition cursor-pointer">
+        <span>写真で保存</span><span>↓</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE BODY ==================== -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- Mobile Backdrop for Left Sidebar -->
+    <div id="leftSidebarBackdrop" class="fixed inset-0 bg-black/30 z-30 hidden lg:hidden"></div>
+
+    <!-- ==================== LEFT SIDEBAR (ROOM & EQUIPMENT PALETTE) ==================== -->
+    <aside id="leftSidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-gray-200 flex flex-col shrink-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
+      <div class="p-3.5 overflow-y-auto flex-1 space-y-4">
+
+        <!-- Mobile Close Header -->
+        <div class="flex items-center justify-between lg:hidden pb-2 border-b border-gray-100">
+          <span class="text-xs font-bold text-gray-700">部屋・備品メニュー</span>
+          <button id="btnCloseLeftSidebar" type="button" class="p-1 text-gray-400 hover:text-gray-700">✕</button>
+        </div>
+
+        <!-- Room Type & Layout Template Selector -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <h2 class="text-xs font-bold text-gray-800">部屋タイプ・テンプレート</h2>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-room="gym" class="room-preset-btn px-2 py-1.5 rounded-lg border text-xs font-bold flex items-center justify-center gap-1 transition cursor-pointer bg-[#e5f3ec] border-[#1b5e43] text-[#1b5e43]">
+              <span>🏀</span><span>体育館</span>
+            </button>
+            <button type="button" data-room="classroom" class="room-preset-btn px-2 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center justify-center gap-1 transition cursor-pointer">
+              <span>🏫</span><span>普通教室</span>
+            </button>
+            <button type="button" data-room="music" class="room-preset-btn px-2 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center justify-center gap-1 transition cursor-pointer">
+              <span>🎹</span><span>音楽室</span>
+            </button>
+            <button type="button" data-room="special" class="room-preset-btn px-2 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center justify-center gap-1 transition cursor-pointer">
+              <span>🔬</span><span>特別教室</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Court Lines Toggle (Shown for Gymnasium) -->
+        <div id="gymCourtOptionsBox">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input id="chkBadminton" type="checkbox" class="w-4 h-4 rounded border-gray-300 text-[#1b5e43] focus:ring-[#1b5e43]" />
+            <span class="text-xs font-medium text-gray-700">バドミントン</span>
+          </label>
+          <p class="text-[10px] leading-relaxed text-gray-400 mt-1">
+            線は公式の大きさを目安にしています。実際の床の線とは位置が違うことがあります。
+          </p>
+        </div>
+
+        <hr class="border-gray-100" />
+
+        <!-- Place Equipment Section -->
+        <div>
+          <h2 class="text-xs font-bold text-gray-800">備品を置く</h2>
+          <p class="text-[10px] text-gray-400 mt-0.5 mb-2">
+            押すと図の中に出ます。ドラッグで動かします。
+          </p>
+
+          <!-- Equipment Category Filter Tabs -->
+          <div class="grid grid-cols-3 gap-1 bg-gray-100 p-0.5 rounded-lg mb-2.5 text-[11px]">
+            <button type="button" data-cat="all" class="equip-cat-btn py-1 rounded-md font-bold bg-white text-gray-800 shadow-2xs cursor-pointer">すべて</button>
+            <button type="button" data-cat="gym" class="equip-cat-btn py-1 rounded-md font-medium text-gray-500 hover:text-gray-800 cursor-pointer">体育館</button>
+            <button type="button" data-cat="room" class="equip-cat-btn py-1 rounded-md font-medium text-gray-500 hover:text-gray-800 cursor-pointer">教室・音楽</button>
+          </div>
+
+          <!-- 3-Column Equipment Grid -->
+          <div id="equipmentGrid" class="grid grid-cols-3 gap-2">
+            <!-- Dynamically populated with crisp SVG icons -->
+          </div>
+        </div>
+
+        <hr class="border-gray-100" />
+
+        <!-- Evenly Distribute Equipment Section -->
+        <div>
+          <h2 class="text-xs font-bold text-gray-800 mb-2">同じ備品を均等に並べる</h2>
+          <div class="grid grid-cols-5 gap-2">
+            <div class="col-span-3">
+              <label class="block text-[10px] text-gray-500 mb-1">備品</label>
+              <select id="arrayItemType" class="w-full h-8 px-2 text-xs bg-white border border-gray-200 rounded-md focus:outline-none focus:border-[#1b5e43]">
+                <option value="marker" selected>マーカー</option>
+                <option value="cone">コーン</option>
+                <option value="desk">生徒机</option>
+                <option value="chair">椅子</option>
+                <option value="music_stand">譜面台</option>
+                <option value="work_table">実験・作業台</option>
+                <option value="bench">長椅子</option>
+                <option value="mic">マイク</option>
+                <option value="circle">円</option>
+                <option value="mat">マット</option>
+                <option value="vault">跳び箱</option>
+                <option value="podium">演台</option>
+              </select>
+            </div>
+            <div class="col-span-2">
+              <label class="block text-[10px] text-gray-500 mb-1">個数</label>
+              <input id="arrayItemCount" type="number" min="2" max="50" value="10" class="w-full h-8 px-2 text-xs bg-white border border-gray-200 rounded-md focus:outline-none focus:border-[#1b5e43]" />
+            </div>
+          </div>
+
+          <button id="btnStartArray" type="button" class="mt-2.5 w-full py-2 px-3 rounded-lg border border-[#96c9af] bg-[#e5f3ec] hover:bg-[#d7ede2] text-[#17523a] text-xs font-bold leading-snug text-center transition cursor-pointer">
+            図で「始め」と「終わり」をクリック
+          </button>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- ==================== CENTER CANVAS AREA ==================== -->
+    <main class="flex-1 flex flex-col min-w-0 bg-[#f8f8f6] overflow-hidden">
+
+      <!-- Sub-Header: Plan Title + Tools + Zoom Controls -->
+      <div class="px-3 sm:px-6 pt-3 pb-2.5 flex flex-col gap-2 shrink-0">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <h2 id="planTitle" class="text-base sm:text-lg font-bold text-gray-800">図面1</h2>
+            <button id="btnEditPlanTitle" type="button" class="text-xs text-gray-400 hover:text-gray-600 p-1 rounded" title="図面名を変更">✎</button>
+          </div>
+          <!-- Mobile Drawer Trigger for Right Panel -->
+          <button id="btnMobileRightMenu" type="button" class="md:hidden px-2.5 py-1 rounded-md border border-gray-200 bg-white text-xs font-medium text-gray-700">
+            設定・一覧
+          </button>
+        </div>
+
+        <!-- Tool Buttons Row -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <!-- Left Tool Modes -->
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <button id="toolSelect" type="button" data-tool="select" class="tool-btn px-2.5 sm:px-3 py-1.5 rounded-md border text-xs font-medium flex items-center gap-1.5 transition cursor-pointer bg-[#e8f4ee] border-[#2e7d5b] text-[#1b5e43]">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 4l7.07 17 2.51-7.39L21 11.07z" />
+              </svg>
+              <span>選択・移動</span>
+            </button>
+
+            <button id="toolMulti" type="button" data-tool="multi" class="tool-btn px-2.5 sm:px-3 py-1.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 2" />
+                <circle cx="12" cy="12" r="2" fill="currentColor" />
+              </svg>
+              <span>複数選択</span>
+            </button>
+
+            <button id="toolMeasure" type="button" data-tool="measure" class="tool-btn px-2.5 sm:px-3 py-1.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14M5 12l3-3m-3 3l3 3m11-3l-3-3m3 3l-3 3" />
+              </svg>
+              <span>距離を測る</span>
+            </button>
+
+            <label class="inline-flex items-center gap-1.5 ml-1 sm:ml-2 cursor-pointer select-none">
+              <input id="chkSnapHalf" type="checkbox" checked class="w-4 h-4 rounded border-gray-300 text-[#1b5e43] focus:ring-[#1b5e43]" />
+              <span class="text-xs font-medium text-gray-700">0.5mごとにそろえる</span>
+            </label>
+          </div>
+
+          <!-- Right Zoom Controls -->
+          <div class="flex items-center gap-1.5">
+            <button id="btnZoomOut" type="button" class="w-7 h-7 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium flex items-center justify-center cursor-pointer" title="縮小">−</button>
+            <button id="btnZoomReset" type="button" class="px-2.5 h-7 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center justify-center cursor-pointer">全体表示</button>
+            <button id="btnZoomIn" type="button" class="w-7 h-7 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium flex items-center justify-center cursor-pointer" title="拡大">+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Canvas Viewport Card -->
+      <div class="flex-1 px-3 sm:px-6 pb-3 sm:pb-5 min-h-0 flex flex-col">
+        <div id="canvasCard" class="flex-1 bg-[#f5f3ea] border border-gray-200/90 rounded-xl shadow-2xs relative overflow-hidden flex items-center justify-center">
+
+          <!-- Interactive Canvas -->
+          <canvas id="floorCanvas" class="w-full h-full block cursor-default"></canvas>
+
+          <!-- Floating Instruction Pill (Top-Left inside Canvas Card) -->
+          <div id="instructionBanner" class="hidden absolute top-3 left-3 z-20 px-3.5 py-2 rounded-lg border border-[#d6b68a] bg-[#fdf5e6] text-[#5c3d1e] text-xs font-medium shadow-xs flex items-center gap-2">
+            <span class="w-4 h-4 rounded-full border border-[#8a5d2e] text-[#8a5d2e] inline-flex items-center justify-center text-[10px] font-bold">i</span>
+            <span id="instructionText">始めの場所をクリック（やめるときは Esc キー）</span>
+            <button id="btnCancelMode" type="button" class="ml-1 text-[11px] underline text-[#8a5d2e] hover:text-[#5c3d1e] cursor-pointer">やめる</button>
+          </div>
+
+          <!-- Floating Selection Action Toolbar (Bottom-Center inside Canvas Card) -->
+          <div id="selectionToolbar" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-20 bg-white/95 backdrop-blur-xs border border-gray-200 rounded-xl shadow-md px-3 py-1.5 flex items-center gap-2 text-xs">
+            <span id="selectionLabel" class="font-bold text-gray-700 pr-1 border-r border-gray-200">選択中</span>
+            <button id="btnEditSelected" type="button" class="px-2 py-1 rounded hover:bg-gray-100 text-gray-700 font-medium cursor-pointer">編集</button>
+            <button id="btnRotateSelected" type="button" class="px-2 py-1 rounded hover:bg-gray-100 text-gray-700 font-medium cursor-pointer">回転 45°</button>
+            <button id="btnDuplicateSelected" type="button" class="px-2 py-1 rounded hover:bg-gray-100 text-gray-700 font-medium cursor-pointer">複製</button>
+            <button id="btnLockSelected" type="button" class="px-2 py-1 rounded hover:bg-amber-50 text-amber-700 font-medium cursor-pointer">固定</button>
+            <button id="btnDeleteSelected" type="button" class="px-2 py-1 rounded hover:bg-red-50 text-red-600 font-medium cursor-pointer">削除</button>
+          </div>
+
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== RIGHT VERTICAL UTILITY RAIL ==================== -->
+    <aside class="hidden md:flex w-14 bg-white border-l border-gray-200 flex-col items-center py-3 gap-4 shrink-0 z-20">
+      <button type="button" data-drawer="settings" class="right-rail-btn w-12 py-1.5 rounded-lg flex flex-col items-center gap-1 text-gray-500 hover:text-gray-900 hover:bg-gray-50 transition cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+        </svg>
+        <span class="text-[10px] font-medium">設定</span>
+      </button>
+
+      <button type="button" data-drawer="list" class="right-rail-btn w-12 py-1.5 rounded-lg flex flex-col items-center gap-1 text-gray-500 hover:text-gray-900 hover:bg-gray-50 transition cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+        <span class="text-[10px] font-medium">一覧</span>
+      </button>
+
+      <button type="button" data-drawer="measurements" class="right-rail-btn w-12 py-1.5 rounded-lg flex flex-col items-center gap-1 text-gray-500 hover:text-gray-900 hover:bg-gray-50 transition cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M7 7h.01M17 17h.01" />
+        </svg>
+        <span class="text-[10px] font-medium">測った線</span>
+      </button>
+    </aside>
+
+    <!-- ==================== SLIDE-OVER RIGHT PANEL (SETTINGS / LIST / MEASUREMENTS) ==================== -->
+    <div id="rightDrawerPanel" class="hidden fixed md:absolute inset-y-0 right-0 md:right-14 z-30 w-72 bg-white border-l border-gray-200 shadow-lg flex flex-col">
+      <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+        <h3 id="rightDrawerTitle" class="text-sm font-bold text-gray-800">設定</h3>
+        <button id="btnCloseRightDrawer" type="button" class="text-gray-400 hover:text-gray-700 p-1 cursor-pointer">✕</button>
+      </div>
+      <div id="rightDrawerBody" class="p-4 overflow-y-auto flex-1 text-xs space-y-4">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ==================== CUSTOM MODAL DIALOG (NO alert/confirm) ==================== -->
+  <div id="customModalBackdrop" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl border border-gray-200 w-full max-w-sm overflow-hidden">
+      <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+        <h3 id="modalTitle" class="text-sm font-bold text-gray-800">確認</h3>
+        <button id="modalCloseBtn" type="button" class="text-gray-400 hover:text-gray-600 cursor-pointer">✕</button>
+      </div>
+      <div id="modalBody" class="p-4 text-xs text-gray-700 space-y-3"></div>
+      <div id="modalFooter" class="px-4 py-2.5 bg-gray-50 border-t border-gray-100 flex justify-end gap-2">
+        <button id="modalCancelBtn" type="button" class="px-3 py-1.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium cursor-pointer">キャンセル</button>
+        <button id="modalConfirmBtn" type="button" class="px-3.5 py-1.5 rounded-md bg-[#1b5e43] hover:bg-[#154b35] text-white text-xs font-medium cursor-pointer">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST MESSAGE ==================== -->
+  <div id="toastMessage" class="hidden fixed bottom-5 right-5 z-50 bg-gray-900/90 text-white text-xs px-4 py-2.5 rounded-lg shadow-lg transition-opacity"></div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    // =========================================================================
+    // 1. DATA MODEL & INITIAL PRESET LAYOUTS
+    // =========================================================================
+
+    const EQUIPMENT_CATALOG = [
+      // Gymnasium & Common Items
+      { type: 'marker',        label: 'マーカー',     w: 0.36, h: 0.36, cat: 'gym' },
+      { type: 'cone',          label: 'コーン',       w: 0.42, h: 0.42, cat: 'gym' },
+      { type: 'podium',        label: '演台',         w: 1.20, h: 0.75, cat: 'gym' },
+      { type: 'mic',           label: 'マイク',       w: 0.48, h: 0.48, cat: 'gym' },
+      { type: 'circle',        label: '円',           w: 1.00, h: 1.00, cat: 'gym' },
+      { type: 'chair',         label: '椅子',         w: 0.50, h: 0.50, cat: 'both' },
+      { type: 'bench',         label: '長椅子',       w: 1.80, h: 0.45, cat: 'gym' },
+      { type: 'seating',       label: '席',           w: 6.20, h: 3.10, cat: 'gym' },
+      { type: 'vault',         label: '跳び箱',       w: 1.20, h: 0.90, cat: 'gym' },
+      { type: 'mat',           label: 'マット',       w: 2.00, h: 1.00, cat: 'gym' },
+      { type: 'springboard',   label: '踏切板',       w: 1.20, h: 0.60, cat: 'gym' },
+      { type: 'scoreboard',    label: '得点板',       w: 1.00, h: 0.50, cat: 'gym' },
+      { type: 'net',           label: 'ネット',       w: 6.10, h: 0.35, cat: 'gym' },
+      // Classroom, Music Room & Special Room Items
+      { type: 'desk',          label: '生徒机',       w: 0.65, h: 0.45, cat: 'room' },
+      { type: 'teacher_desk',  label: '教卓',         w: 1.40, h: 0.75, cat: 'room' },
+      { type: 'work_table',    label: '実験・作業台', w: 2.00, h: 1.00, cat: 'room' },
+      { type: 'grand_piano',   label: 'ピアノ',       w: 1.55, h: 1.95, cat: 'room' },
+      { type: 'upright_piano', label: '電子ピアノ',   w: 1.45, h: 0.60, cat: 'room' },
+      { type: 'music_stand',   label: '譜面台',       w: 0.50, h: 0.35, cat: 'room' },
+      { type: 'riser',         label: 'ひな壇',       w: 2.40, h: 1.10, cat: 'room' },
+      { type: 'shelf',         label: 'ロッカー・棚', w: 1.80, h: 0.45, cat: 'room' },
+      { type: 'door',          label: '出入口',       w: 1.50, h: 0.25, cat: 'room' },
+      // Common Text Label
+      { type: 'text',          label: '文字',         w: 2.40, h: 0.90, cat: 'both' }
+    ];
+
+    const ROOM_PRESETS = {
+      gym: {
+        name: '体育館',
+        width: 30,
+        height: 20,
+        showStage: true,
+        topFixture: 'stage',
+        stageWidth: 18,
+        stageDepth: 2.3,
+        floorColor: '#ecd5b1',
+        defaultArrayType: 'marker'
+      },
+      classroom: {
+        name: '普通教室',
+        width: 9,
+        height: 7,
+        showStage: true,
+        topFixture: 'blackboard',
+        stageWidth: 4.5,
+        stageDepth: 0.45,
+        floorColor: '#ebd7b9',
+        defaultArrayType: 'desk'
+      },
+      music: {
+        name: '音楽室',
+        width: 12,
+        height: 9,
+        showStage: true,
+        topFixture: 'music_blackboard',
+        stageWidth: 5.4,
+        stageDepth: 0.45,
+        floorColor: '#e8d2b0',
+        defaultArrayType: 'music_stand'
+      },
+      special: {
+        name: '特別教室',
+        width: 12,
+        height: 9,
+        showStage: true,
+        topFixture: 'blackboard',
+        stageWidth: 5.0,
+        stageDepth: 0.45,
+        floorColor: '#e9dbc5',
+        defaultArrayType: 'work_table'
+      }
+    };
+
+    function uid() {
+      return 'it_' + Math.random().toString(36).slice(2, 10);
+    }
+
+    function computeSeatingDimensions(rows, cols, aisleAfterCol = 0) {
+      const seatW = 0.42;
+      const seatH = 0.40;
+      const gapX = 0.14;
+      const gapY = 0.22;
+      const aisleGap = aisleAfterCol > 0 ? 0.65 : 0;
+      const width = cols * seatW + Math.max(0, cols - 1) * gapX + aisleGap;
+      const height = rows * seatH + Math.max(0, rows - 1) * gapY;
+      return { width, height };
+    }
+
+    // Create Initial Gymnasium Ceremony Layout (4 blocks of 40 seats + 1 block of 200 seats)
+    function createInitialItems() {
+      const block40 = computeSeatingDimensions(4, 10, 5);
+      const block200 = computeSeatingDimensions(5, 40, 20);
+
+      return [
+        {
+          id: uid(), type: 'seating',
+          x: 5.5, y: 5.4,
+          width: block40.width, height: block40.height,
+          rotation: 0,
+          rows: 4, cols: 10, aisleAfterCol: 5
+        },
+        {
+          id: uid(), type: 'seating',
+          x: 24.5, y: 5.4,
+          width: block40.width, height: block40.height,
+          rotation: 0,
+          rows: 4, cols: 10, aisleAfterCol: 5
+        },
+        {
+          id: uid(), type: 'seating',
+          x: 5.5, y: 11.2,
+          width: block40.width, height: block40.height,
+          rotation: 0,
+          rows: 4, cols: 10, aisleAfterCol: 5
+        },
+        {
+          id: uid(), type: 'seating',
+          x: 24.5, y: 11.2,
+          width: block40.width, height: block40.height,
+          rotation: 0,
+          rows: 4, cols: 10, aisleAfterCol: 5
+        },
+        {
+          id: uid(), type: 'seating',
+          x: 15.0, y: 16.5,
+          width: block200.width, height: block200.height,
+          rotation: 0,
+          rows: 5, cols: 40, aisleAfterCol: 20
+        }
+      ];
+    }
+
+    // Create Sample Layout for Regular Classroom (9m x 7m, 30 student desks)
+    function createClassroomItems() {
+      const items = [
+        { id: uid(), type: 'teacher_desk', x: 4.5, y: 1.0, width: 1.4, height: 0.75, rotation: 0 },
+        { id: uid(), type: 'door', x: 0.15, y: 1.4, width: 1.5, height: 0.25, rotation: 90 },
+        { id: uid(), type: 'door', x: 0.15, y: 5.6, width: 1.5, height: 0.25, rotation: 90 },
+        { id: uid(), type: 'shelf', x: 2.3, y: 6.7, width: 1.8, height: 0.45, rotation: 0 },
+        { id: uid(), type: 'shelf', x: 4.5, y: 6.7, width: 1.8, height: 0.45, rotation: 0 },
+        { id: uid(), type: 'shelf', x: 6.7, y: 6.7, width: 1.8, height: 0.45, rotation: 0 }
+      ];
+      const cols = 6;
+      const rows = 5;
+      const startX = 1.65;
+      const stepX = 1.14;
+      const startY = 2.15;
+      const stepY = 0.85;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          items.push({
+            id: uid(),
+            type: 'desk',
+            x: Math.round((startX + c * stepX) * 100) / 100,
+            y: Math.round((startY + r * stepY) * 100) / 100,
+            width: 0.65,
+            height: 0.45,
+            rotation: 0
+          });
+        }
+      }
+      return items;
+    }
+
+    // Create Sample Layout for Music Room (12m x 9m, Grand Piano + Risers + Ensemble)
+    function createMusicRoomItems() {
+      const items = [
+        { id: uid(), type: 'grand_piano', x: 2.4, y: 1.6, width: 1.55, height: 1.95, rotation: 25 },
+        { id: uid(), type: 'teacher_desk', x: 6.0, y: 1.1, width: 1.4, height: 0.75, rotation: 0 },
+        { id: uid(), type: 'upright_piano', x: 10.2, y: 1.0, width: 1.45, height: 0.60, rotation: 0 },
+        { id: uid(), type: 'door', x: 0.15, y: 1.5, width: 1.5, height: 0.25, rotation: 90 },
+        { id: uid(), type: 'door', x: 0.15, y: 7.5, width: 1.5, height: 0.25, rotation: 90 },
+        { id: uid(), type: 'riser', x: 3.4, y: 7.8, width: 2.4, height: 1.1, rotation: 0 },
+        { id: uid(), type: 'riser', x: 6.0, y: 7.8, width: 2.4, height: 1.1, rotation: 0 },
+        { id: uid(), type: 'riser', x: 8.6, y: 7.8, width: 2.4, height: 1.1, rotation: 0 }
+      ];
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 8; c++) {
+          const cx = 2.5 + c * 1.0;
+          const cy = 3.4 + r * 1.25;
+          items.push({
+            id: uid(), type: 'music_stand', x: cx, y: cy - 0.35, width: 0.5, height: 0.35, rotation: 0
+          });
+          items.push({
+            id: uid(), type: 'chair', x: cx, y: cy + 0.1, width: 0.5, height: 0.5, rotation: 0
+          });
+        }
+      }
+      return items;
+    }
+
+    // Create Sample Layout for Special / Science / Art Classroom (12m x 9m)
+    function createSpecialRoomItems() {
+      const items = [
+        { id: uid(), type: 'teacher_desk', x: 6.0, y: 1.1, width: 1.8, height: 0.85, rotation: 0 },
+        { id: uid(), type: 'door', x: 0.15, y: 1.5, width: 1.5, height: 0.25, rotation: 90 },
+        { id: uid(), type: 'door', x: 0.15, y: 7.5, width: 1.5, height: 0.25, rotation: 90 },
+        { id: uid(), type: 'shelf', x: 3.0, y: 8.65, width: 2.0, height: 0.45, rotation: 0 },
+        { id: uid(), type: 'shelf', x: 6.0, y: 8.65, width: 2.0, height: 0.45, rotation: 0 },
+        { id: uid(), type: 'shelf', x: 9.0, y: 8.65, width: 2.0, height: 0.45, rotation: 0 }
+      ];
+      const tableCoords = [
+        { x: 3.6, y: 3.0 }, { x: 8.4, y: 3.0 },
+        { x: 3.6, y: 5.0 }, { x: 8.4, y: 5.0 },
+        { x: 3.6, y: 7.0 }, { x: 8.4, y: 7.0 }
+      ];
+      tableCoords.forEach(tc => {
+        items.push({
+          id: uid(), type: 'work_table', x: tc.x, y: tc.y, width: 2.2, height: 1.0, rotation: 0
+        });
+        [-0.55, 0.55].forEach(dx => {
+          items.push({ id: uid(), type: 'chair', x: tc.x + dx, y: tc.y - 0.72, width: 0.46, height: 0.46, rotation: 180 });
+          items.push({ id: uid(), type: 'chair', x: tc.x + dx, y: tc.y + 0.72, width: 0.46, height: 0.46, rotation: 0 });
+        });
+      });
+      return items;
+    }
+
+    // Application State
+    const state = {
+      roomType: 'gym',
+      topFixture: 'stage',
+      floorColor: '#ecd5b1',
+      paletteCategory: 'all',
+      gymWidth: 30,
+      gymHeight: 20,
+      showStage: true,
+      stageWidth: 18,
+      stageDepth: 2.3,
+      showBadminton: false,
+      showBasketball: false,
+      showVolleyball: false,
+      snapToHalfMeter: true,
+      tool: 'select', // 'select' | 'multi' | 'measure' | 'array'
+      items: createInitialItems(),
+      selectedIds: new Set(),
+      measurements: [],
+      // Array placement workflow
+      arrayType: 'marker',
+      arrayCount: 10,
+      arrayStart: null,
+      arrayPreviewEnd: null,
+      // Measure workflow
+      measureStart: null,
+      measurePreviewEnd: null,
+      // Drag & Marquee state
+      isDragging: false,
+      dragStartWorld: null,
+      dragInitialPositions: new Map(),
+      dragMoved: false,
+      isMarquee: false,
+      marqueeStart: null,
+      marqueeEnd: null,
+      // Viewport Transform
+      zoom: 1.0,
+      panX: 0,
+      panY: 0,
+      isPanning: false,
+      panStartScreen: null,
+      // History
+      history: [],
+      redoStack: [],
+      // Active right drawer
+      activeDrawer: null // 'settings' | 'list' | 'measurements' | null
+    };
+
+    // =========================================================================
+    // 2. HISTORY (UNDO / REDO) & PERSISTENCE HELPERS
+    // =========================================================================
+    function cloneSnapshot() {
+      return JSON.stringify({
+        items: state.items,
+        measurements: state.measurements
+      });
+    }
+
+    function pushHistory() {
+      state.history.push(cloneSnapshot());
+      if (state.history.length > 60) state.history.shift();
+      state.redoStack = [];
+      updateUndoRedoButtons();
+    }
+
+    function undo() {
+      if (state.history.length === 0) return;
+      state.redoStack.push(cloneSnapshot());
+      const prev = JSON.parse(state.history.pop());
+      state.items = prev.items;
+      state.measurements = prev.measurements;
+      state.selectedIds.clear();
+      updateUndoRedoButtons();
+      updateSelectionToolbar();
+      refreshRightDrawerIfOpen();
+      render();
+    }
+
+    function redo() {
+      if (state.redoStack.length === 0) return;
+      state.history.push(cloneSnapshot());
+      const next = JSON.parse(state.redoStack.pop());
+      state.items = next.items;
+      state.measurements = next.measurements;
+      state.selectedIds.clear();
+      updateUndoRedoButtons();
+      updateSelectionToolbar();
+      refreshRightDrawerIfOpen();
+      render();
+    }
+
+    function updateUndoRedoButtons() {
+      document.getElementById('btnUndo').disabled = state.history.length === 0;
+      document.getElementById('btnRedo').disabled = state.redoStack.length === 0;
+    }
+
+    // =========================================================================
+    // 3. LEFT PALETTE & ROOM PRESET INITIALIZATION
+    // =========================================================================
+    function getPaletteIconSVG(type) {
+      switch (type) {
+        case 'marker':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32"><circle cx="16" cy="16" r="8" fill="#e53e3e" /></svg>`;
+        case 'cone':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32">
+            <polygon points="16,6 25,24 7,24" fill="#dd6b20" stroke="#7b341e" stroke-width="1.2" stroke-linejoin="round" />
+            <polygon points="13.5,12 18.5,12 20,15.5 12,15.5" fill="#ffffff" />
+          </svg>`;
+        case 'podium':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32">
+            <rect x="6" y="10" width="20" height="12" rx="1.5" fill="#8b5a2b" stroke="#4a321f" stroke-width="1.5" />
+            <line x1="6" y1="14.5" x2="26" y2="14.5" stroke="#4a321f" stroke-width="1.2" />
+          </svg>`;
+        case 'mic':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32">
+            <circle cx="16" cy="16" r="9" fill="#ffffff" stroke="#374151" stroke-width="1.5" />
+            <circle cx="16" cy="16" r="4" fill="#1f2937" />
+          </svg>`;
+        case 'circle':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32">
+            <circle cx="16" cy="16" r="9" fill="#ffffff" stroke="#374151" stroke-width="1.5" />
+          </svg>`;
+        case 'chair':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32">
+            <rect x="9" y="9" width="14" height="14" rx="1.5" fill="#638ec9" stroke="#2b4570" stroke-width="1.4" />
+            <line x1="9" y1="13" x2="23" y2="13" stroke="#2b4570" stroke-width="1.2" />
+          </svg>`;
+        case 'bench':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32">
+            <rect x="5" y="13.5" width="22" height="5" rx="1" fill="#b7793e" stroke="#4a321f" stroke-width="1.3" />
+          </svg>`;
+        case 'seating':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32">
+            <g fill="#638ec9" stroke="#2b4570" stroke-width="0.9">
+              <rect x="5" y="9" width="4.5" height="5" rx="0.6" />
+              <rect x="11" y="9" width="4.5" height="5" rx="0.6" />
+              <rect x="17" y="9" width="4.5" height="5" rx="0.6" />
+              <rect x="23" y="9" width="4.5" height="5" rx="0.6" />
+              <rect x="5" y="17" width="4.5" height="5" rx="0.6" />
+              <rect x="11" y="17" width="4.5" height="5" rx="0.6" />
+              <rect x="17" y="17" width="4.5" height="5" rx="0.6" />
+              <rect x="23" y="17" width="4.5" height="5" rx="0.6" />
+            </g>
+          </svg>`;
+        case 'vault':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32">
+            <rect x="8" y="8" width="16" height="16" rx="1.5" fill="#c69c6d" stroke="#5c3d24" stroke-width="1.4" />
+            <line x1="8" y1="13" x2="24" y2="13" stroke="#5c3d24" stroke-width="1.2" />
+            <line x1="8" y1="18.5" x2="24" y2="18.5" stroke="#5c3d24" stroke-width="1.2" />
+          </svg>`;
+        case 'mat':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32">
+            <rect x="9" y="6" width="14" height="20" rx="1.5" fill="#48bb78" stroke="#22543d" stroke-width="1.4" />
+            <line x1="16" y1="11" x2="16" y2="21" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" />
+          </svg>`;
+        case 'springboard':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32">
+            <rect x="9" y="7" width="14" height="18" rx="1.2" fill="#ecc94b" stroke="#744210" stroke-width="1.4" />
+            <line x1="9" y1="16" x2="23" y2="16" stroke="#744210" stroke-width="1.2" />
+          </svg>`;
+        case 'scoreboard':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32">
+            <rect x="6" y="10" width="20" height="12" rx="1.5" fill="#2d3748" stroke="#1a202c" stroke-width="1.4" />
+            <line x1="16" y1="10" x2="16" y2="22" stroke="#cbd5e0" stroke-width="1.2" />
+          </svg>`;
+        case 'net':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32">
+            <line x1="7" y1="16" x2="25" y2="16" stroke="#1f2937" stroke-width="1.8" />
+            <circle cx="7" cy="16" r="2.5" fill="#1f2937" />
+            <circle cx="25" cy="16" r="2.5" fill="#1f2937" />
+          </svg>`;
+        case 'desk':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32">
+            <rect x="6" y="8" width="20" height="13" rx="1.5" fill="#d9a773" stroke="#5c3d24" stroke-width="1.4" />
+            <rect x="10" y="21" width="12" height="4" rx="1" fill="#638ec9" stroke="#2b4570" stroke-width="1.1" />
+          </svg>`;
+        case 'teacher_desk':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32">
+            <rect x="4" y="9" width="24" height="14" rx="1.5" fill="#9c6638" stroke="#4a321f" stroke-width="1.4" />
+            <line x1="4" y1="13" x2="28" y2="13" stroke="#4a321f" stroke-width="1.1" />
+          </svg>`;
+        case 'work_table':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32">
+            <rect x="4" y="8" width="24" height="16" rx="1.5" fill="#475569" stroke="#1e293b" stroke-width="1.4" />
+            <line x1="16" y1="8" x2="16" y2="24" stroke="#94a3b8" stroke-width="1" />
+            <rect x="14" y="14" width="4" height="4" rx="0.6" fill="#cbd5e1" />
+          </svg>`;
+        case 'grand_piano':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32">
+            <path d="M8 6 H24 V14 C24 21 18 26 12 26 C9 26 8 23 8 19 Z" fill="#1f2937" stroke="#000000" stroke-width="1.3" />
+            <rect x="8" y="6" width="16" height="4" fill="#ffffff" stroke="#1f2937" stroke-width="1" />
+          </svg>`;
+        case 'upright_piano':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32">
+            <rect x="5" y="10" width="22" height="12" rx="1.2" fill="#292524" stroke="#000000" stroke-width="1.3" />
+            <rect x="6" y="18" width="20" height="3.5" fill="#ffffff" />
+          </svg>`;
+        case 'music_stand':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32">
+            <rect x="7" y="10" width="18" height="6" rx="1" fill="#374151" />
+            <line x1="16" y1="16" x2="16" y2="24" stroke="#374151" stroke-width="2" />
+            <line x1="11" y1="24" x2="21" y2="24" stroke="#374151" stroke-width="2" />
+          </svg>`;
+        case 'riser':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32">
+            <rect x="5" y="8" width="22" height="16" rx="1" fill="#cfa06e" stroke="#5c3d24" stroke-width="1.4" />
+            <line x1="5" y1="13.3" x2="27" y2="13.3" stroke="#5c3d24" stroke-width="1.1" />
+            <line x1="5" y1="18.6" x2="27" y2="18.6" stroke="#5c3d24" stroke-width="1.1" />
+          </svg>`;
+        case 'shelf':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32">
+            <rect x="4" y="11" width="24" height="10" rx="1" fill="#b8895a" stroke="#4a321f" stroke-width="1.3" />
+            <line x1="10" y1="11" x2="10" y2="21" stroke="#4a321f" stroke-width="1" />
+            <line x1="16" y1="11" x2="16" y2="21" stroke="#4a321f" stroke-width="1" />
+            <line x1="22" y1="11" x2="22" y2="21" stroke="#4a321f" stroke-width="1" />
+          </svg>`;
+        case 'door':
+          return `<svg class="w-7 h-7" viewBox="0 0 32 32">
+            <rect x="5" y="13" width="12" height="3" fill="#92400e" />
+            <rect x="15" y="16" width="12" height="3" fill="#b45309" />
+            <line x1="4" y1="16" x2="28" y2="16" stroke="#4b5563" stroke-width="1" stroke-dasharray="2 2" />
+          </svg>`;
+        case 'text':
+          return `<div class="w-7 h-7 flex items-center justify-center text-lg font-bold text-gray-800 leading-none">あ</div>`;
+        default:
+          return '';
+      }
+    }
+
+    function initEquipmentPalette() {
+      const grid = document.getElementById('equipmentGrid');
+      grid.innerHTML = '';
+      const filtered = EQUIPMENT_CATALOG.filter(item => {
+        if (state.paletteCategory === 'all') return true;
+        return item.cat === state.paletteCategory || item.cat === 'both';
+      });
+      filtered.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'border border-gray-200 rounded-lg py-2 px-1 flex flex-col items-center justify-center bg-white hover:border-[#1b5e43] hover:bg-[#f4faf7] active:scale-95 transition cursor-pointer';
+        btn.innerHTML = `
+          ${getPaletteIconSVG(item.type)}
+          <span class="text-[11px] font-medium text-gray-700 mt-1">${item.label}</span>
+        `;
+        btn.addEventListener('click', () => {
+          spawnEquipment(item.type);
+          closeMobileLeftSidebar();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function applyRoomPreset(roomKey, loadSampleItems = true) {
+      const preset = ROOM_PRESETS[roomKey];
+      if (!preset) return;
+
+      pushHistory();
+      state.roomType = roomKey;
+      state.gymWidth = preset.width;
+      state.gymHeight = preset.height;
+      state.showStage = preset.showStage;
+      state.topFixture = preset.topFixture;
+      state.stageWidth = preset.stageWidth;
+      state.stageDepth = preset.stageDepth;
+      state.floorColor = preset.floorColor;
+
+      if (roomKey !== 'gym') {
+        state.showBadminton = false;
+        state.showBasketball = false;
+        state.showVolleyball = false;
+        const chkBad = document.getElementById('chkBadminton');
+        if (chkBad) chkBad.checked = false;
+      }
+
+      if (loadSampleItems) {
+        if (roomKey === 'gym') state.items = createInitialItems();
+        else if (roomKey === 'classroom') state.items = createClassroomItems();
+        else if (roomKey === 'music') state.items = createMusicRoomItems();
+        else if (roomKey === 'special') state.items = createSpecialRoomItems();
+        state.measurements = [];
+      }
+
+      const arraySelect = document.getElementById('arrayItemType');
+      if (arraySelect && preset.defaultArrayType) {
+        arraySelect.value = preset.defaultArrayType;
+      }
+      state.paletteCategory = roomKey === 'gym' ? 'all' : 'room';
+      updateCategoryButtons();
+      initEquipmentPalette();
+
+      document.querySelectorAll('.room-preset-btn').forEach(btn => {
+        const active = btn.dataset.room === roomKey;
+        btn.className = active
+          ? 'room-preset-btn px-2 py-1.5 rounded-lg border text-xs font-bold flex items-center justify-center gap-1 transition cursor-pointer bg-[#e5f3ec] border-[#1b5e43] text-[#1b5e43]'
+          : 'room-preset-btn px-2 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center justify-center gap-1 transition cursor-pointer';
+      });
+
+      const badge = document.getElementById('roomTypeBadge');
+      if (badge) {
+        badge.textContent = `${preset.name} (${preset.width}×${preset.height}m)`;
+      }
+
+      const courtBox = document.getElementById('gymCourtOptionsBox');
+      if (courtBox) {
+        courtBox.classList.toggle('hidden', roomKey !== 'gym');
+      }
+
+      state.selectedIds.clear();
+      state.zoom = 1.0;
+      state.panX = 0;
+      state.panY = 0;
+      updateSelectionToolbar();
+      refreshRightDrawerIfOpen();
+      render();
+      showToast(`「${preset.name}」レイアウトに切り替えました`);
+    }
+
+    function updateCategoryButtons() {
+      document.querySelectorAll('.equip-cat-btn').forEach(btn => {
+        const active = btn.dataset.cat === state.paletteCategory;
+        btn.className = active
+          ? 'equip-cat-btn py-1 rounded-md font-bold bg-white text-gray-800 shadow-2xs cursor-pointer'
+          : 'equip-cat-btn py-1 rounded-md font-medium text-gray-500 hover:text-gray-800 cursor-pointer';
+      });
+    }
+
+    // =========================================================================
+    // 4. CANVAS COORDINATE MAPPING & RENDERING ENGINE
+    // =========================================================================
+    const canvas = document.getElementById('floorCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function getViewportMetrics(targetWidth, targetHeight, isExport = false) {
+      const topExtra = (state.showStage && state.topFixture !== 'none') ? state.stageDepth : 0;
+      const totalWorldW = state.gymWidth;
+      const totalWorldH = state.gymHeight + topExtra;
+
+      const padLeft = isExport ? 36 : Math.max(24, targetWidth * 0.05);
+      const padRight = isExport ? 36 : Math.max(24, targetWidth * 0.05);
+      const padTop = isExport ? 28 : Math.max(24, targetHeight * 0.06);
+      const padBottom = isExport ? 42 : Math.max(36, targetHeight * 0.08);
+
+      const availW = Math.max(100, targetWidth - padLeft - padRight);
+      const availH = Math.max(100, targetHeight - padTop - padBottom);
+
+      const baseScale = Math.min(availW / totalWorldW, availH / totalWorldH);
+      const scale = isExport ? baseScale : baseScale * state.zoom;
+
+      const drawnW = totalWorldW * scale;
+      const drawnH = totalWorldH * scale;
+
+      const originX = (targetWidth - drawnW) / 2 + (isExport ? 0 : state.panX);
+      const originY = (targetHeight - drawnH) / 2 + (isExport ? 0 : state.panY);
+
+      const floorX = originX;
+      const floorY = originY + topExtra * scale;
+      const floorW = state.gymWidth * scale;
+      const floorH = state.gymHeight * scale;
+
+      return { scale, floorX, floorY, floorW, floorH };
+    }
+
+    function screenToWorld(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+      const { scale, floorX, floorY } = getViewportMetrics(rect.width, rect.height, false);
+      return {
+        x: (sx - floorX) / scale,
+        y: (sy - floorY) / scale
+      };
+    }
+
+    function snapValue(val) {
+      if (!state.snapToHalfMeter) return Math.round(val * 100) / 100;
+      return Math.round(val * 2) / 2;
+    }
+
+    function render(customCtx = null, customW = null, customH = null, isExport = false) {
+      const targetCtx = customCtx || ctx;
+      let width = customW;
+      let height = customH;
+
+      if (!isExport) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        width = rect.width;
+        height = rect.height;
+        const dpr = window.devicePixelRatio || 1;
+        if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+          canvas.width = Math.round(width * dpr);
+          canvas.height = Math.round(height * dpr);
+        }
+        targetCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      targetCtx.fillStyle = isExport ? '#ffffff' : '#f5f3ea';
+      targetCtx.fillRect(0, 0, width, height);
+
+      const { scale, floorX, floorY, floorW, floorH } = getViewportMetrics(width, height, isExport);
+
+      // 1. Draw Top Architectural Fixture (ステージ / 黒板 / 五線黒板)
+      if (state.showStage && state.topFixture !== 'none') {
+        const stW = Math.min(state.stageWidth, state.gymWidth) * scale;
+        const stH = state.stageDepth * scale;
+        const stX = floorX + (floorW - stW) / 2;
+        const stY = floorY - stH;
+
+        if (state.topFixture === 'blackboard' || state.topFixture === 'music_blackboard') {
+          targetCtx.fillStyle = '#1e4d36';
+          targetCtx.fillRect(stX, stY, stW, stH);
+
+          targetCtx.strokeStyle = '#6b4423';
+          targetCtx.lineWidth = Math.max(2, scale * 0.05);
+          targetCtx.strokeRect(stX, stY, stW, stH);
+
+          if (state.topFixture === 'music_blackboard') {
+            targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+            targetCtx.lineWidth = 0.8;
+            const staffSpan = stH * 0.24;
+            [stY + stH * 0.22, stY + stH * 0.58].forEach(topLineY => {
+              for (let l = 0; l < 5; l++) {
+                const ly = topLineY + (staffSpan * l) / 4;
+                targetCtx.beginPath();
+                targetCtx.moveTo(stX + 10, ly);
+                targetCtx.lineTo(stX + stW - 10, ly);
+                targetCtx.stroke();
+              }
+            });
+          }
+
+          const labelFontSize = Math.max(9, Math.min(13, stH * 0.55));
+          targetCtx.font = `bold ${labelFontSize}px "Noto Sans JP", sans-serif`;
+          const text = state.topFixture === 'music_blackboard' ? '五線黒板' : '黒板';
+          targetCtx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+          targetCtx.textAlign = 'center';
+          targetCtx.textBaseline = 'middle';
+          targetCtx.fillText(text, stX + stW / 2, stY + stH / 2);
+        } else {
+          targetCtx.fillStyle = '#c2986c';
+          targetCtx.fillRect(stX, stY, stW, stH);
+
+          targetCtx.strokeStyle = '#5c3d24';
+          targetCtx.lineWidth = Math.max(1.2, scale * 0.045);
+          targetCtx.strokeRect(stX, stY, stW, stH);
+
+          const labelFontSize = Math.max(10, Math.min(15, stH * 0.42));
+          targetCtx.font = `bold ${labelFontSize}px "Noto Sans JP", sans-serif`;
+          const text = 'ステージ';
+          const textMetrics = targetCtx.measureText(text);
+          const padX = 8;
+          const boxW = textMetrics.width + padX * 2;
+          const boxH = labelFontSize + 6;
+          const boxX = stX + (stW - boxW) / 2;
+          const boxY = stY + (stH - boxH) / 2;
+
+          targetCtx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+          targetCtx.fillRect(boxX, boxY, boxW, boxH);
+
+          targetCtx.fillStyle = '#3b2615';
+          targetCtx.textAlign = 'center';
+          targetCtx.textBaseline = 'middle';
+          targetCtx.fillText(text, stX + stW / 2, stY + stH / 2);
+        }
+      }
+
+      // 2. Draw Floor Base
+      targetCtx.fillStyle = state.floorColor || '#ecd5b1';
+      targetCtx.fillRect(floorX, floorY, floorW, floorH);
+
+      // 3. Draw 1m Grid Lines (+ 0.5m sub-grid for smaller classrooms)
+      targetCtx.save();
+      targetCtx.beginPath();
+      targetCtx.rect(floorX, floorY, floorW, floorH);
+      targetCtx.clip();
+
+      if (state.gymWidth <= 16) {
+        targetCtx.strokeStyle = 'rgba(155, 118, 78, 0.11)';
+        targetCtx.lineWidth = 0.6;
+        targetCtx.setLineDash([3, 3]);
+        for (let mx = 0.5; mx < state.gymWidth; mx += 1) {
+          const px = floorX + mx * scale;
+          targetCtx.beginPath();
+          targetCtx.moveTo(px, floorY);
+          targetCtx.lineTo(px, floorY + floorH);
+          targetCtx.stroke();
+        }
+        for (let my = 0.5; my < state.gymHeight; my += 1) {
+          const py = floorY + my * scale;
+          targetCtx.beginPath();
+          targetCtx.moveTo(floorX, py);
+          targetCtx.lineTo(floorX + floorW, py);
+          targetCtx.stroke();
+        }
+        targetCtx.setLineDash([]);
+      }
+
+      for (let mx = 1; mx < state.gymWidth; mx++) {
+        const px = floorX + mx * scale;
+        const isMajor = mx === Math.floor(state.gymWidth / 2);
+        targetCtx.strokeStyle = isMajor ? 'rgba(130, 96, 62, 0.32)' : 'rgba(155, 118, 78, 0.18)';
+        targetCtx.lineWidth = isMajor ? 1.2 : 0.8;
+        targetCtx.beginPath();
+        targetCtx.moveTo(px, floorY);
+        targetCtx.lineTo(px, floorY + floorH);
+        targetCtx.stroke();
+      }
+
+      for (let my = 1; my < state.gymHeight; my++) {
+        const py = floorY + my * scale;
+        const isMajor = my === Math.floor(state.gymHeight / 2);
+        targetCtx.strokeStyle = isMajor ? 'rgba(130, 96, 62, 0.32)' : 'rgba(155, 118, 78, 0.18)';
+        targetCtx.lineWidth = isMajor ? 1.2 : 0.8;
+        targetCtx.beginPath();
+        targetCtx.moveTo(floorX, py);
+        targetCtx.lineTo(floorX + floorW, py);
+        targetCtx.stroke();
+      }
+
+      // 4. Draw Official Court Lines Overlay
+      if (state.showBadminton) {
+        drawBadmintonCourts(targetCtx, floorX, floorY, scale);
+      }
+      if (state.showBasketball) {
+        drawBasketballCourt(targetCtx, floorX, floorY, scale);
+      }
+      if (state.showVolleyball) {
+        drawVolleyballCourt(targetCtx, floorX, floorY, scale);
+      }
+
+      targetCtx.restore();
+
+      // 5. Floor Outer Perimeter Border (+ Window guide on right wall for classrooms)
+      targetCtx.strokeStyle = '#4a321f';
+      targetCtx.lineWidth = Math.max(1.8, scale * 0.06);
+      targetCtx.strokeRect(floorX, floorY, floorW, floorH);
+
+      if (state.roomType !== 'gym') {
+        targetCtx.strokeStyle = '#60a5fa';
+        targetCtx.lineWidth = Math.max(2.5, scale * 0.07);
+        targetCtx.beginPath();
+        targetCtx.moveTo(floorX + floorW, floorY + floorH * 0.12);
+        targetCtx.lineTo(floorX + floorW, floorY + floorH * 0.88);
+        targetCtx.stroke();
+      }
+
+      // 6. Dimension Footer Text below Floor
+      const roomName = ROOM_PRESETS[state.roomType]?.name || '体育館';
+      const gridHint = state.gymWidth <= 16 ? '実線は1m・点線は0.5mごと' : '細い線は1mごと';
+      const footerFontSize = Math.max(10, Math.min(13, scale * 0.48));
+      targetCtx.font = `500 ${footerFontSize}px "Noto Sans JP", sans-serif`;
+      targetCtx.fillStyle = '#4b5563';
+      targetCtx.textAlign = 'center';
+      targetCtx.textBaseline = 'top';
+      targetCtx.fillText(
+        `【${roomName}】横 ${state.gymWidth}m  縦 ${state.gymHeight}m（${gridHint}）`,
+        floorX + floorW / 2,
+        floorY + floorH + Math.max(8, scale * 0.32)
+      );
+
+      // 7. Draw Placed Equipment Items
+      state.items.forEach(item => {
+        const isSelected = !isExport && state.selectedIds.has(item.id);
+        drawEquipmentItem(targetCtx, item, floorX, floorY, scale, isSelected);
+      });
+
+      // 8. Draw Saved Measurements
+      state.measurements.forEach(m => {
+        drawDistanceOverlay(targetCtx, m.x1, m.y1, m.x2, m.y2, floorX, floorY, scale, false);
+      });
+
+      // 9. Draw Interactive Previews
+      if (!isExport) {
+        if (state.tool === 'array' && state.arrayStart && state.arrayPreviewEnd) {
+          drawArrayPlacementPreview(targetCtx, floorX, floorY, scale);
+        } else if (state.tool === 'array' && state.arrayStart) {
+          drawMarkerDot(targetCtx, floorX + state.arrayStart.x * scale, floorY + state.arrayStart.y * scale, scale);
+        }
+
+        if (state.tool === 'measure' && state.measureStart && state.measurePreviewEnd) {
+          drawDistanceOverlay(
+            targetCtx,
+            state.measureStart.x, state.measureStart.y,
+            state.measurePreviewEnd.x, state.measurePreviewEnd.y,
+            floorX, floorY, scale, true
+          );
+        }
+
+        if (state.isMarquee && state.marqueeStart && state.marqueeEnd) {
+          const x1 = floorX + Math.min(state.marqueeStart.x, state.marqueeEnd.x) * scale;
+          const y1 = floorY + Math.min(state.marqueeStart.y, state.marqueeEnd.y) * scale;
+          const w = Math.abs(state.marqueeEnd.x - state.marqueeStart.x) * scale;
+          const h = Math.abs(state.marqueeEnd.y - state.marqueeStart.y) * scale;
+          targetCtx.fillStyle = 'rgba(27, 94, 67, 0.12)';
+          targetCtx.strokeStyle = '#1b5e43';
+          targetCtx.lineWidth = 1.2;
+          targetCtx.setLineDash([4, 3]);
+          targetCtx.fillRect(x1, y1, w, h);
+          targetCtx.strokeRect(x1, y1, w, h);
+          targetCtx.setLineDash([]);
+        }
+      }
+    }
+
+    // --- Court Line Drawings ---
+    function drawBadmintonCourts(c, floorX, floorY, scale) {
+      const courtW = 6.10;
+      const courtH = 13.40;
+      const count = 3;
+      const totalGap = state.gymWidth - count * courtW;
+      const sideMargin = totalGap / (count + 1);
+      const topY = (state.gymHeight - courtH) / 2;
+
+      c.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      c.lineWidth = Math.max(1.2, scale * 0.04);
+
+      for (let i = 0; i < count; i++) {
+        const cx = sideMargin + i * (courtW + sideMargin);
+        const px = floorX + cx * scale;
+        const py = floorY + topY * scale;
+        const pw = courtW * scale;
+        const ph = courtH * scale;
+
+        c.strokeRect(px, py, pw, ph);
+        const singlesInset = 0.46 * scale;
+        c.strokeRect(px + singlesInset, py, pw - singlesInset * 2, ph);
+        const backInset = 0.76 * scale;
+        c.beginPath();
+        c.moveTo(px, py + backInset);
+        c.lineTo(px + pw, py + backInset);
+        c.moveTo(px, py + ph - backInset);
+        c.lineTo(px + pw, py + ph - backInset);
+        c.stroke();
+
+        const netY = py + ph / 2;
+        const shortOffset = 1.98 * scale;
+        c.beginPath();
+        c.moveTo(px, netY - shortOffset);
+        c.lineTo(px + pw, netY - shortOffset);
+        c.moveTo(px, netY + shortOffset);
+        c.lineTo(px + pw, netY + shortOffset);
+        c.stroke();
+
+        c.beginPath();
+        c.moveTo(px + pw / 2, py);
+        c.lineTo(px + pw / 2, netY - shortOffset);
+        c.moveTo(px + pw / 2, netY + shortOffset);
+        c.lineTo(px + pw / 2, py + ph);
+        c.stroke();
+
+        c.save();
+        c.setLineDash([4, 3]);
+        c.strokeStyle = 'rgba(31, 41, 55, 0.55)';
+        c.beginPath();
+        c.moveTo(px - 4, netY);
+        c.lineTo(px + pw + 4, netY);
+        c.stroke();
+        c.restore();
+      }
+    }
+
+    function drawBasketballCourt(c, floorX, floorY, scale) {
+      const cw = Math.min(28, state.gymWidth - 2);
+      const ch = Math.min(15, state.gymHeight - 3);
+      const px = floorX + ((state.gymWidth - cw) / 2) * scale;
+      const py = floorY + ((state.gymHeight - ch) / 2) * scale;
+      const pw = cw * scale;
+      const ph = ch * scale;
+
+      c.strokeStyle = 'rgba(220, 38, 38, 0.55)';
+      c.lineWidth = Math.max(1.4, scale * 0.05);
+      c.strokeRect(px, py, pw, ph);
+      c.beginPath();
+      c.moveTo(px + pw / 2, py);
+      c.lineTo(px + pw / 2, py + ph);
+      c.stroke();
+      c.beginPath();
+      c.arc(px + pw / 2, py + ph / 2, 1.8 * scale, 0, Math.PI * 2);
+      c.stroke();
+    }
+
+    function drawVolleyballCourt(c, floorX, floorY, scale) {
+      const cw = 18;
+      const ch = 9;
+      const px = floorX + ((state.gymWidth - cw) / 2) * scale;
+      const py = floorY + ((state.gymHeight - ch) / 2) * scale;
+      const pw = cw * scale;
+      const ph = ch * scale;
+
+      c.strokeStyle = 'rgba(37, 99, 235, 0.6)';
+      c.lineWidth = Math.max(1.4, scale * 0.05);
+      c.strokeRect(px, py, pw, ph);
+      c.beginPath();
+      c.moveTo(px + pw / 2, py);
+      c.lineTo(px + pw / 2, py + ph);
+      const att = 3 * scale;
+      c.moveTo(px + pw / 2 - att, py);
+      c.lineTo(px + pw / 2 - att, py + ph);
+      c.moveTo(px + pw / 2 + att, py);
+      c.lineTo(px + pw / 2 + att, py + ph);
+      c.stroke();
+    }
+
+    // --- Individual Equipment Item Rendering ---
+    function drawEquipmentItem(targetCtx, item, floorX, floorY, scale, isSelected) {
+      const cx = floorX + item.x * scale;
+      const cy = floorY + item.y * scale;
+      const w = item.width * scale;
+      const h = item.height * scale;
+
+      targetCtx.save();
+      targetCtx.translate(cx, cy);
+      if (item.rotation) {
+        targetCtx.rotate((item.rotation * Math.PI) / 180);
+      }
+
+      switch (item.type) {
+        case 'marker': {
+          const r = Math.max(4, (item.width / 2) * scale);
+          targetCtx.fillStyle = item.color || '#ea580c';
+          targetCtx.beginPath();
+          targetCtx.arc(0, 0, r, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.strokeStyle = '#9a3412';
+          targetCtx.lineWidth = 1;
+          targetCtx.stroke();
+          break;
+        }
+        case 'cone': {
+          targetCtx.fillStyle = '#dd6b20';
+          targetCtx.strokeStyle = '#7b341e';
+          targetCtx.lineWidth = 1.2;
+          targetCtx.beginPath();
+          targetCtx.moveTo(0, -h / 2);
+          targetCtx.lineTo(w / 2, h / 2);
+          targetCtx.lineTo(-w / 2, h / 2);
+          targetCtx.closePath();
+          targetCtx.fill();
+          targetCtx.stroke();
+          targetCtx.fillStyle = '#ffffff';
+          targetCtx.fillRect(-w * 0.22, -h * 0.08, w * 0.44, h * 0.22);
+          break;
+        }
+        case 'podium': {
+          targetCtx.fillStyle = '#8b5a2b';
+          targetCtx.strokeStyle = '#4a321f';
+          targetCtx.lineWidth = 1.4;
+          targetCtx.fillRect(-w / 2, -h / 2, w, h);
+          targetCtx.strokeRect(-w / 2, -h / 2, w, h);
+          targetCtx.beginPath();
+          targetCtx.moveTo(-w / 2, -h * 0.15);
+          targetCtx.lineTo(w / 2, -h * 0.15);
+          targetCtx.stroke();
+          break;
+        }
+        case 'mic': {
+          const r = Math.max(5, (item.width / 2) * scale);
+          targetCtx.fillStyle = '#ffffff';
+          targetCtx.strokeStyle = '#374151';
+          targetCtx.lineWidth = 1.3;
+          targetCtx.beginPath();
+          targetCtx.arc(0, 0, r, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.stroke();
+          targetCtx.fillStyle = '#1f2937';
+          targetCtx.beginPath();
+          targetCtx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
+          targetCtx.fill();
+          break;
+        }
+        case 'circle': {
+          const r = Math.max(6, (item.width / 2) * scale);
+          targetCtx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          targetCtx.strokeStyle = '#374151';
+          targetCtx.lineWidth = 1.4;
+          targetCtx.beginPath();
+          targetCtx.arc(0, 0, r, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.stroke();
+          break;
+        }
+        case 'chair': {
+          targetCtx.fillStyle = '#638ec9';
+          targetCtx.strokeStyle = '#2b4570';
+          targetCtx.lineWidth = 1.2;
+          targetCtx.fillRect(-w / 2, -h / 2, w, h);
+          targetCtx.strokeRect(-w / 2, -h / 2, w, h);
+          targetCtx.beginPath();
+          targetCtx.moveTo(-w / 2, -h * 0.25);
+          targetCtx.lineTo(w / 2, -h * 0.25);
+          targetCtx.stroke();
+          break;
+        }
+        case 'bench': {
+          targetCtx.fillStyle = '#b7793e';
+          targetCtx.strokeStyle = '#4a321f';
+          targetCtx.lineWidth = 1.2;
+          targetCtx.fillRect(-w / 2, -h / 2, w, h);
+          targetCtx.strokeRect(-w / 2, -h / 2, w, h);
+          break;
+        }
+        case 'seating': {
+          const rows = item.rows || 4;
+          const cols = item.cols || 10;
+          const aisleAfterCol = item.aisleAfterCol || 0;
+          const totalSeats = rows * cols;
+
+          const seatW = 0.42 * scale;
+          const seatH = 0.40 * scale;
+          const gapX = 0.14 * scale;
+          const gapY = 0.22 * scale;
+          const aisleGap = aisleAfterCol > 0 ? 0.65 * scale : 0;
+
+          const startX = -w / 2;
+          const startY = -h / 2;
+
+          targetCtx.fillStyle = '#638ec9';
+          targetCtx.strokeStyle = '#2b4570';
+          targetCtx.lineWidth = Math.max(0.7, scale * 0.025);
+
+          for (let r = 0; r < rows; r++) {
+            const sy = startY + r * (seatH + gapY);
+            for (let c = 0; c < cols; c++) {
+              const extraX = (aisleAfterCol > 0 && c >= aisleAfterCol) ? aisleGap : 0;
+              const sx = startX + c * (seatW + gapX) + extraX;
+              targetCtx.fillRect(sx, sy, seatW, seatH);
+              targetCtx.strokeRect(sx, sy, seatW, seatH);
+              targetCtx.beginPath();
+              targetCtx.moveTo(sx, sy + seatH * 0.26);
+              targetCtx.lineTo(sx + seatW, sy + seatH * 0.26);
+              targetCtx.stroke();
+            }
+          }
+
+          const badgeText = `席（${totalSeats}席）`;
+          const fontSize = Math.max(9, Math.min(13, scale * 0.46));
+          targetCtx.font = `bold ${fontSize}px "Noto Sans JP", sans-serif`;
+          const tm = targetCtx.measureText(badgeText);
+          const bxW = tm.width + 10;
+          const bxH = fontSize + 6;
+          targetCtx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+          targetCtx.fillRect(-bxW / 2, -bxH / 2, bxW, bxH);
+          targetCtx.fillStyle = '#1f2937';
+          targetCtx.textAlign = 'center';
+          targetCtx.textBaseline = 'middle';
+          targetCtx.fillText(badgeText, 0, 0);
+          break;
+        }
+        case 'vault': {
+          targetCtx.fillStyle = '#c69c6d';
+          targetCtx.strokeStyle = '#5c3d24';
+          targetCtx.lineWidth = 1.4;
+          targetCtx.fillRect(-w / 2, -h / 2, w, h);
+          targetCtx.strokeRect(-w / 2, -h / 2, w, h);
+          for (let s = 1; s <= 3; s++) {
+            const sy = -h / 2 + (h * s) / 4;
+            targetCtx.beginPath();
+            targetCtx.moveTo(-w / 2, sy);
+            targetCtx.lineTo(w / 2, sy);
+            targetCtx.stroke();
+          }
+          break;
+        }
+        case 'mat': {
+          targetCtx.fillStyle = '#48bb78';
+          targetCtx.strokeStyle = '#22543d';
+          targetCtx.lineWidth = 1.4;
+          targetCtx.fillRect(-w / 2, -h / 2, w, h);
+          targetCtx.strokeRect(-w / 2, -h / 2, w, h);
+          targetCtx.strokeStyle = '#ffffff';
+          targetCtx.lineWidth = 1.5;
+          targetCtx.beginPath();
+          targetCtx.moveTo(-w * 0.25, 0);
+          targetCtx.lineTo(w * 0.25, 0);
+          targetCtx.stroke();
+          break;
+        }
+        case 'springboard': {
+          targetCtx.fillStyle = '#ecc94b';
+          targetCtx.strokeStyle = '#744210';
+          targetCtx.lineWidth = 1.3;
+          targetCtx.fillRect(-w / 2, -h / 2, w, h);
+          targetCtx.strokeRect(-w / 2, -h / 2, w, h);
+          targetCtx.beginPath();
+          targetCtx.moveTo(0, -h / 2);
+          targetCtx.lineTo(0, h / 2);
+          targetCtx.stroke();
+          break;
+        }
+        case 'scoreboard': {
+          targetCtx.fillStyle = '#2d3748';
+          targetCtx.strokeStyle = '#1a202c';
+          targetCtx.lineWidth = 1.3;
+          targetCtx.fillRect(-w / 2, -h / 2, w, h);
+          targetCtx.strokeRect(-w / 2, -h / 2, w, h);
+          targetCtx.strokeStyle = '#cbd5e0';
+          targetCtx.beginPath();
+          targetCtx.moveTo(0, -h / 2);
+          targetCtx.lineTo(0, h / 2);
+          targetCtx.stroke();
+          break;
+        }
+        case 'net': {
+          const r = Math.max(3.5, scale * 0.14);
+          targetCtx.strokeStyle = '#1f2937';
+          targetCtx.lineWidth = Math.max(2, scale * 0.07);
+          targetCtx.beginPath();
+          targetCtx.moveTo(-w / 2, 0);
+          targetCtx.lineTo(w / 2, 0);
+          targetCtx.stroke();
+          targetCtx.fillStyle = '#1f2937';
+          targetCtx.beginPath();
+          targetCtx.arc(-w / 2, 0, r, 0, Math.PI * 2);
+          targetCtx.arc(w / 2, 0, r, 0, Math.PI * 2);
+          targetCtx.fill();
+          break;
+        }
+        case 'text': {
+          const txt = item.text || 'テキスト';
+          const fontSize = Math.max(11, Math.min(18, scale * 0.55));
+          targetCtx.font = `bold ${fontSize}px "Noto Sans JP", sans-serif`;
+          const tm = targetCtx.measureText(txt);
+          const boxW = Math.max(w, tm.width + 14);
+          const boxH = Math.max(h * 0.75, fontSize + 10);
+          targetCtx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+          targetCtx.strokeStyle = '#9ca3af';
+          targetCtx.lineWidth = 1;
+          targetCtx.fillRect(-boxW / 2, -boxH / 2, boxW, boxH);
+          targetCtx.strokeRect(-boxW / 2, -boxH / 2, boxW, boxH);
+          targetCtx.fillStyle = '#1f2937';
+          targetCtx.textAlign = 'center';
+          targetCtx.textBaseline = 'middle';
+          targetCtx.fillText(txt, 0, 0);
+          break;
+        }
+        case 'desk': {
+          targetCtx.fillStyle = '#d9a773';
+          targetCtx.strokeStyle = '#5c3d24';
+          targetCtx.lineWidth = 1.2;
+          targetCtx.fillRect(-w / 2, -h / 2, w, h);
+          targetCtx.strokeRect(-w / 2, -h / 2, w, h);
+          targetCtx.strokeStyle = 'rgba(92, 61, 36, 0.45)';
+          targetCtx.lineWidth = 0.9;
+          targetCtx.beginPath();
+          targetCtx.moveTo(-w * 0.35, -h * 0.32);
+          targetCtx.lineTo(w * 0.35, -h * 0.32);
+          targetCtx.stroke();
+          targetCtx.fillStyle = '#638ec9';
+          targetCtx.strokeStyle = '#2b4570';
+          targetCtx.fillRect(-w * 0.28, h / 2, w * 0.56, h * 0.26);
+          targetCtx.strokeRect(-w * 0.28, h / 2, w * 0.56, h * 0.26);
+          break;
+        }
+        case 'teacher_desk': {
+          targetCtx.fillStyle = '#9c6638';
+          targetCtx.strokeStyle = '#4a321f';
+          targetCtx.lineWidth = 1.4;
+          targetCtx.fillRect(-w / 2, -h / 2, w, h);
+          targetCtx.strokeRect(-w / 2, -h / 2, w, h);
+          targetCtx.beginPath();
+          targetCtx.moveTo(-w / 2, h * 0.18);
+          targetCtx.lineTo(w / 2, h * 0.18);
+          targetCtx.stroke();
+          break;
+        }
+        case 'work_table': {
+          targetCtx.fillStyle = '#475569';
+          targetCtx.strokeStyle = '#1e293b';
+          targetCtx.lineWidth = 1.4;
+          targetCtx.fillRect(-w / 2, -h / 2, w, h);
+          targetCtx.strokeRect(-w / 2, -h / 2, w, h);
+          targetCtx.strokeStyle = 'rgba(203, 213, 225, 0.5)';
+          targetCtx.lineWidth = 1;
+          targetCtx.beginPath();
+          targetCtx.moveTo(0, -h / 2);
+          targetCtx.lineTo(0, h / 2);
+          targetCtx.stroke();
+          targetCtx.fillStyle = '#cbd5e1';
+          targetCtx.fillRect(-w * 0.08, -h * 0.14, w * 0.16, h * 0.28);
+          break;
+        }
+        case 'grand_piano': {
+          targetCtx.fillStyle = '#1f2937';
+          targetCtx.strokeStyle = '#000000';
+          targetCtx.lineWidth = 1.4;
+          targetCtx.beginPath();
+          targetCtx.moveTo(-w / 2, -h / 2);
+          targetCtx.lineTo(w / 2, -h / 2);
+          targetCtx.lineTo(w / 2, -h * 0.05);
+          targetCtx.bezierCurveTo(w / 2, h * 0.38, w * 0.05, h / 2, -w * 0.22, h / 2);
+          targetCtx.bezierCurveTo(-w * 0.45, h / 2, -w / 2, h * 0.3, -w / 2, h * 0.08);
+          targetCtx.closePath();
+          targetCtx.fill();
+          targetCtx.stroke();
+
+          targetCtx.fillStyle = '#ffffff';
+          targetCtx.fillRect(-w * 0.44, -h / 2, w * 0.88, h * 0.15);
+          targetCtx.strokeRect(-w * 0.44, -h / 2, w * 0.88, h * 0.15);
+          break;
+        }
+        case 'upright_piano': {
+          targetCtx.fillStyle = '#292524';
+          targetCtx.strokeStyle = '#000000';
+          targetCtx.lineWidth = 1.3;
+          targetCtx.fillRect(-w / 2, -h / 2, w, h);
+          targetCtx.strokeRect(-w / 2, -h / 2, w, h);
+          targetCtx.fillStyle = '#ffffff';
+          targetCtx.fillRect(-w * 0.45, h * 0.18, w * 0.9, h * 0.26);
+          break;
+        }
+        case 'music_stand': {
+          targetCtx.fillStyle = '#374151';
+          targetCtx.strokeStyle = '#111827';
+          targetCtx.lineWidth = 1;
+          targetCtx.fillRect(-w / 2, -h * 0.3, w, h * 0.42);
+          targetCtx.fillStyle = '#ffffff';
+          targetCtx.fillRect(-w * 0.38, -h * 0.22, w * 0.76, h * 0.26);
+          break;
+        }
+        case 'riser': {
+          targetCtx.fillStyle = '#cfa06e';
+          targetCtx.strokeStyle = '#5c3d24';
+          targetCtx.lineWidth = 1.3;
+          targetCtx.fillRect(-w / 2, -h / 2, w, h);
+          targetCtx.strokeRect(-w / 2, -h / 2, w, h);
+          for (let s = 1; s <= 2; s++) {
+            const sy = -h / 2 + (h * s) / 3;
+            targetCtx.beginPath();
+            targetCtx.moveTo(-w / 2, sy);
+            targetCtx.lineTo(w / 2, sy);
+            targetCtx.stroke();
+          }
+          break;
+        }
+        case 'shelf': {
+          targetCtx.fillStyle = '#b8895a';
+          targetCtx.strokeStyle = '#4a321f';
+          targetCtx.lineWidth = 1.2;
+          targetCtx.fillRect(-w / 2, -h / 2, w, h);
+          targetCtx.strokeRect(-w / 2, -h / 2, w, h);
+          const compartments = Math.max(2, Math.round(w / 0.45));
+          for (let c = 1; c < compartments; c++) {
+            const cxLine = -w / 2 + (w * c) / compartments;
+            targetCtx.beginPath();
+            targetCtx.moveTo(cxLine, -h / 2);
+            targetCtx.lineTo(cxLine, h / 2);
+            targetCtx.stroke();
+          }
+          break;
+        }
+        case 'door': {
+          targetCtx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          targetCtx.fillRect(-w / 2, -h / 2, w, h);
+          targetCtx.fillStyle = '#92400e';
+          targetCtx.fillRect(-w / 2, -h * 0.4, w * 0.54, h * 0.4);
+          targetCtx.fillStyle = '#b45309';
+          targetCtx.fillRect(-w * 0.04, 0, w * 0.54, h * 0.4);
+          break;
+        }
+      }
+
+      // Selection Highlight Ring
+      if (isSelected) {
+        const pad = 4;
+        targetCtx.strokeStyle = item.locked ? '#d97706' : '#1b5e43';
+        targetCtx.lineWidth = 2;
+        targetCtx.setLineDash([4, 3]);
+        targetCtx.strokeRect(-w / 2 - pad, -h / 2 - pad, w + pad * 2, h + pad * 2);
+        targetCtx.setLineDash([]);
+      }
+
+      targetCtx.restore();
+    }
+
+    function drawMarkerDot(targetCtx, sx, sy, scale) {
+      const r = Math.max(4, 0.18 * scale);
+      targetCtx.fillStyle = '#ea580c';
+      targetCtx.beginPath();
+      targetCtx.arc(sx, sy, r, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.strokeStyle = '#7c2d12';
+      targetCtx.lineWidth = 1.2;
+      targetCtx.stroke();
+    }
+
+    // --- Live Even-Spacing Array Preview with "間隔 X.XXm" Badge ---
+    function drawArrayPlacementPreview(targetCtx, floorX, floorY, scale) {
+      const p1 = state.arrayStart;
+      const p2 = state.arrayPreviewEnd;
+      const count = Math.max(2, state.arrayCount);
+      const spec = EQUIPMENT_CATALOG.find(e => e.type === state.arrayType) || EQUIPMENT_CATALOG[0];
+
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const totalDist = Math.hypot(dx, dy);
+      const interval = totalDist / (count - 1);
+
+      for (let i = 0; i < count; i++) {
+        const t = i / (count - 1);
+        const ix = p1.x + dx * t;
+        const iy = p1.y + dy * t;
+        const previewItem = {
+          type: state.arrayType,
+          x: ix,
+          y: iy,
+          width: spec.w,
+          height: spec.h,
+          rotation: 0,
+          color: i === count - 1 ? '#ef4444' : '#ea580c'
+        };
+        drawEquipmentItem(targetCtx, previewItem, floorX, floorY, scale, false);
+      }
+
+      const endSx = floorX + p2.x * scale;
+      const endSy = floorY + p2.y * scale;
+      const label = `間隔 ${interval.toFixed(2)}m`;
+      targetCtx.font = 'bold 12px "Noto Sans JP", sans-serif';
+      const tm = targetCtx.measureText(label);
+      const boxW = tm.width + 14;
+      const boxH = 22;
+      const bx = endSx - boxW / 2;
+      const by = endSy - boxH - 12;
+
+      targetCtx.fillStyle = '#fdf3df';
+      targetCtx.strokeStyle = '#d4b483';
+      targetCtx.lineWidth = 1.2;
+      targetCtx.fillRect(bx, by, boxW, boxH);
+      targetCtx.strokeRect(bx, by, boxW, boxH);
+
+      targetCtx.fillStyle = '#4a3219';
+      targetCtx.textAlign = 'center';
+      targetCtx.textBaseline = 'middle';
+      targetCtx.fillText(label, endSx, by + boxH / 2);
+    }
+
+    // --- Distance Measurement Line & Badge ---
+    function drawDistanceOverlay(targetCtx, x1, y1, x2, y2, floorX, floorY, scale, isLivePreview) {
+      const sx1 = floorX + x1 * scale;
+      const sy1 = floorY + y1 * scale;
+      const sx2 = floorX + x2 * scale;
+      const sy2 = floorY + y2 * scale;
+      const dist = Math.hypot(x2 - x1, y2 - y1);
+
+      targetCtx.save();
+      targetCtx.strokeStyle = isLivePreview ? '#1b5e43' : '#2563eb';
+      targetCtx.lineWidth = 2;
+      targetCtx.setLineDash([5, 4]);
+      targetCtx.beginPath();
+      targetCtx.moveTo(sx1, sy1);
+      targetCtx.lineTo(sx2, sy2);
+      targetCtx.stroke();
+      targetCtx.setLineDash([]);
+
+      [ { x: sx1, y: sy1 }, { x: sx2, y: sy2 } ].forEach(pt => {
+        targetCtx.fillStyle = isLivePreview ? '#1b5e43' : '#2563eb';
+        targetCtx.beginPath();
+        targetCtx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+        targetCtx.fill();
+      });
+
+      const mx = (sx1 + sx2) / 2;
+      const my = (sy1 + sy2) / 2;
+      const label = `${dist.toFixed(2)}m`;
+      targetCtx.font = 'bold 11px "Noto Sans JP", sans-serif';
+      const tm = targetCtx.measureText(label);
+      const bw = tm.width + 12;
+      const bh = 20;
+
+      targetCtx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+      targetCtx.strokeStyle = isLivePreview ? '#1b5e43' : '#2563eb';
+      targetCtx.lineWidth = 1.2;
+      targetCtx.fillRect(mx - bw / 2, my - bh / 2, bw, bh);
+      targetCtx.strokeRect(mx - bw / 2, my - bh / 2, bw, bh);
+
+      targetCtx.fillStyle = '#1f2937';
+      targetCtx.textAlign = 'center';
+      targetCtx.textBaseline = 'middle';
+      targetCtx.fillText(label, mx, my);
+      targetCtx.restore();
+    }
+
+    // =========================================================================
+    // 5. HIT-TESTING & POINTER INTERACTION (UNIFIED MOUSE + TOUCH + PEN)
+    // =========================================================================
+    function hitTestItem(wx, wy, scale = 25) {
+      const hitPad = Math.max(0.08, 11 / Math.max(1, scale));
+
+      for (let i = state.items.length - 1; i >= 0; i--) {
+        const item = state.items[i];
+        const dx = wx - item.x;
+        const dy = wy - item.y;
+        const rad = -(item.rotation || 0) * (Math.PI / 180);
+        const rx = dx * Math.cos(rad) - dy * Math.sin(rad);
+        const ry = dx * Math.sin(rad) + dy * Math.cos(rad);
+
+        const halfW = item.width / 2 + hitPad;
+        const halfH = item.height / 2 + hitPad;
+        if (Math.abs(rx) <= halfW && Math.abs(ry) <= halfH) {
+          return item;
+        }
+      }
+      return null;
+    }
+
+    function handlePointerDown(e) {
+      if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 1) return;
+
+      const world = screenToWorld(e.clientX, e.clientY);
+      const snappedX = snapValue(world.x);
+      const snappedY = snapValue(world.y);
+
+      if (e.button === 1 || e.altKey) {
+        state.isPanning = true;
+        state.panStartScreen = { x: e.clientX - state.panX, y: e.clientY - state.panY };
+        canvas.style.cursor = 'grabbing';
+        if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+        return;
+      }
+
+      if (state.tool === 'array') {
+        if (!state.arrayStart) {
+          state.arrayStart = { x: snappedX, y: snappedY };
+          state.arrayPreviewEnd = { x: snappedX, y: snappedY };
+          updateInstructionBanner('終わりの場所をクリック（やめるときは Esc キー）');
+          render();
+        } else {
+          commitArrayPlacement({ x: snappedX, y: snappedY });
+        }
+        return;
+      }
+
+      if (state.tool === 'measure') {
+        if (!state.measureStart) {
+          state.measureStart = { x: snappedX, y: snappedY };
+          state.measurePreviewEnd = { x: snappedX, y: snappedY };
+          updateInstructionBanner('測りたい終わりの場所をクリック（やめるときは Esc キー）');
+          render();
+        } else {
+          pushHistory();
+          state.measurements.push({
+            id: uid(),
+            x1: state.measureStart.x,
+            y1: state.measureStart.y,
+            x2: snappedX,
+            y2: snappedY
+          });
+          state.measureStart = null;
+          state.measurePreviewEnd = null;
+          updateInstructionBanner('測りたい始めの場所をクリック（やめるときは Esc キー）');
+          refreshRightDrawerIfOpen();
+          render();
+        }
+        return;
+      }
+
+      const rect = canvas.getBoundingClientRect();
+      const { scale } = getViewportMetrics(rect.width, rect.height, false);
+      const hit = hitTestItem(world.x, world.y, scale);
+
+      if (hit) {
+        if (state.tool === 'multi' || e.shiftKey) {
+          if (state.selectedIds.has(hit.id)) {
+            state.selectedIds.delete(hit.id);
+          } else {
+            state.selectedIds.add(hit.id);
+          }
+        } else if (!state.selectedIds.has(hit.id)) {
+          state.selectedIds.clear();
+          state.selectedIds.add(hit.id);
+        }
+
+        const movableItems = state.items.filter(it => state.selectedIds.has(it.id) && !it.locked);
+        if (movableItems.length > 0) {
+          state.isDragging = true;
+          state.dragMoved = false;
+          state.dragStartWorld = { x: world.x, y: world.y };
+          state.dragInitialPositions.clear();
+          movableItems.forEach(it => {
+            state.dragInitialPositions.set(it.id, { x: it.x, y: it.y });
+          });
+          canvas.style.cursor = 'grabbing';
+          if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+        } else if (hit.locked) {
+          showToast('この備品は位置固定されています（下の「解除」で移動できます）');
+        }
+        updateSelectionToolbar();
+        render();
+      } else {
+        if (state.tool === 'multi') {
+          state.isMarquee = true;
+          state.marqueeStart = { x: world.x, y: world.y };
+          state.marqueeEnd = { x: world.x, y: world.y };
+          if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+        } else {
+          state.selectedIds.clear();
+          updateSelectionToolbar();
+        }
+        render();
+      }
+    }
+
+    function handlePointerMove(e) {
+      const world = screenToWorld(e.clientX, e.clientY);
+      const snappedX = snapValue(world.x);
+      const snappedY = snapValue(world.y);
+
+      if (state.isPanning && state.panStartScreen) {
+        state.panX = e.clientX - state.panStartScreen.x;
+        state.panY = e.clientY - state.panStartScreen.y;
+        render();
+        return;
+      }
+
+      if (state.tool === 'array' && state.arrayStart) {
+        state.arrayPreviewEnd = { x: snappedX, y: snappedY };
+        render();
+        return;
+      }
+
+      if (state.tool === 'measure' && state.measureStart) {
+        state.measurePreviewEnd = { x: snappedX, y: snappedY };
+        render();
+        return;
+      }
+
+      if (state.isDragging && state.dragStartWorld) {
+        const dx = world.x - state.dragStartWorld.x;
+        const dy = world.y - state.dragStartWorld.y;
+        if (!state.dragMoved && (Math.abs(dx) > 0.02 || Math.abs(dy) > 0.02)) {
+          pushHistory();
+          state.dragMoved = true;
+        }
+        if (state.dragMoved) {
+          state.dragInitialPositions.forEach((initPos, id) => {
+            const item = state.items.find(i => i.id === id);
+            if (item && !item.locked) {
+              item.x = snapValue(initPos.x + dx);
+              item.y = snapValue(initPos.y + dy);
+            }
+          });
+          render();
+        }
+        return;
+      }
+
+      if (state.isMarquee) {
+        state.marqueeEnd = { x: world.x, y: world.y };
+        render();
+        return;
+      }
+
+      if (state.tool === 'select' || state.tool === 'multi') {
+        const rect = canvas.getBoundingClientRect();
+        const { scale } = getViewportMetrics(rect.width, rect.height, false);
+        const hovered = hitTestItem(world.x, world.y, scale);
+        canvas.style.cursor = hovered ? (hovered.locked ? 'not-allowed' : 'move') : 'default';
+      }
+    }
+
+    function handlePointerUp(e) {
+      if (canvas.hasPointerCapture && e && canvas.hasPointerCapture(e.pointerId)) {
+        canvas.releasePointerCapture(e.pointerId);
+      }
+
+      if (state.isPanning) {
+        state.isPanning = false;
+        canvas.style.cursor = 'default';
+      }
+      if (state.isDragging) {
+        state.isDragging = false;
+        state.dragMoved = false;
+        canvas.style.cursor = 'default';
+        refreshRightDrawerIfOpen();
+      }
+      if (state.isMarquee && state.marqueeStart && state.marqueeEnd) {
+        const minX = Math.min(state.marqueeStart.x, state.marqueeEnd.x);
+        const maxX = Math.max(state.marqueeStart.x, state.marqueeEnd.x);
+        const minY = Math.min(state.marqueeStart.y, state.marqueeEnd.y);
+        const maxY = Math.max(state.marqueeStart.y, state.marqueeEnd.y);
+
+        state.items.forEach(item => {
+          if (item.x >= minX && item.x <= maxX && item.y >= minY && item.y <= maxY) {
+            state.selectedIds.add(item.id);
+          }
+        });
+        state.isMarquee = false;
+        state.marqueeStart = null;
+        state.marqueeEnd = null;
+        updateSelectionToolbar();
+        render();
+      }
+    }
+
+    // =========================================================================
+    // 6. EQUIPMENT CREATION, ARRAY PLACEMENT & ITEM ACTIONS
+    // =========================================================================
+    function spawnEquipment(type) {
+      const spec = EQUIPMENT_CATALOG.find(e => e.type === type);
+      if (!spec) return;
+
+      if (type === 'text') {
+        openModal({
+          title: '文字ラベルを追加',
+          bodyHtml: `
+            <label class="block font-medium text-gray-700 mb-1">表示する文字</label>
+            <input id="modalTextInput" type="text" value="受付" class="w-full px-3 py-1.5 border border-gray-300 rounded-md focus:outline-none focus:border-[#1b5e43]" />
+          `,
+          onConfirm: () => {
+            const val = document.getElementById('modalTextInput').value.trim() || '受付';
+            addEquipmentInstance(type, spec, { text: val });
+          }
+        });
+        return;
+      }
+
+      if (type === 'seating') {
+        openModal({
+          title: '席ブロックを追加',
+          bodyHtml: `
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-medium text-gray-700 mb-1">縦の列数（行）</label>
+                <input id="modalSeatRows" type="number" min="1" max="30" value="4" class="w-full px-2.5 py-1.5 border border-gray-300 rounded-md" />
+              </div>
+              <div>
+                <label class="block font-medium text-gray-700 mb-1">横の席数（列）</label>
+                <input id="modalSeatCols" type="number" min="1" max="60" value="10" class="w-full px-2.5 py-1.5 border border-gray-300 rounded-md" />
+              </div>
+            </div>
+            <div>
+              <label class="block font-medium text-gray-700 mb-1">中央通路の位置（何席目の後ろか・0でなし）</label>
+              <input id="modalSeatAisle" type="number" min="0" max="50" value="5" class="w-full px-2.5 py-1.5 border border-gray-300 rounded-md" />
+            </div>
+          `,
+          onConfirm: () => {
+            const rows = Math.max(1, Math.min(30, parseInt(document.getElementById('modalSeatRows').value, 10) || 4));
+            const cols = Math.max(1, Math.min(60, parseInt(document.getElementById('modalSeatCols').value, 10) || 10));
+            const aisle = Math.max(0, Math.min(cols - 1, parseInt(document.getElementById('modalSeatAisle').value, 10) || 0));
+            const dims = computeSeatingDimensions(rows, cols, aisle);
+            addEquipmentInstance(type, { w: dims.width, h: dims.height }, { rows, cols, aisleAfterCol: aisle });
+          }
+        });
+        return;
+      }
+
+      addEquipmentInstance(type, spec, {});
+    }
+
+    function addEquipmentInstance(type, spec, extraProps) {
+      pushHistory();
+      const offset = (state.items.length % 5) * 0.5;
+      const newItem = {
+        id: uid(),
+        type,
+        x: snapValue(state.gymWidth / 2 + offset - 1),
+        y: snapValue(state.gymHeight / 2 + offset - 1),
+        width: spec.w,
+        height: spec.h,
+        rotation: 0,
+        ...extraProps
+      };
+      state.items.push(newItem);
+      state.selectedIds.clear();
+      state.selectedIds.add(newItem.id);
+      setToolMode('select');
+      updateSelectionToolbar();
+      refreshRightDrawerIfOpen();
+      render();
+    }
+
+    function commitArrayPlacement(endPt) {
+      const p1 = state.arrayStart;
+      const count = Math.max(2, state.arrayCount);
+      const spec = EQUIPMENT_CATALOG.find(e => e.type === state.arrayType) || EQUIPMENT_CATALOG[0];
+
+      pushHistory();
+      const dx = endPt.x - p1.x;
+      const dy = endPt.y - p1.y;
+      state.selectedIds.clear();
+
+      for (let i = 0; i < count; i++) {
+        const t = i / (count - 1);
+        const item = {
+          id: uid(),
+          type: state.arrayType,
+          x: Math.round((p1.x + dx * t) * 100) / 100,
+          y: Math.round((p1.y + dy * t) * 100) / 100,
+          width: spec.w,
+          height: spec.h,
+          rotation: 0
+        };
+        state.items.push(item);
+        state.selectedIds.add(item.id);
+      }
+
+      state.arrayStart = null;
+      state.arrayPreviewEnd = null;
+      setToolMode('select');
+      updateSelectionToolbar();
+      refreshRightDrawerIfOpen();
+      render();
+      showToast(`${spec.label}を${count}個、均等に配置しました`);
+    }
+
+    function rotateSelectedItems() {
+      if (state.selectedIds.size === 0) return;
+      pushHistory();
+      state.items.forEach(item => {
+        if (state.selectedIds.has(item.id)) {
+          item.rotation = ((item.rotation || 0) + 45) % 360;
+        }
+      });
+      render();
+    }
+
+    function duplicateSelectedItems() {
+      if (state.selectedIds.size === 0) return;
+      pushHistory();
+      const newSelection = new Set();
+      const toAdd = [];
+      state.items.forEach(item => {
+        if (state.selectedIds.has(item.id)) {
+          const copy = JSON.parse(JSON.stringify(item));
+          copy.id = uid();
+          copy.x = snapValue(copy.x + 1.0);
+          copy.y = snapValue(copy.y + 1.0);
+          copy.locked = false;
+          toAdd.push(copy);
+          newSelection.add(copy.id);
+        }
+      });
+      state.items.push(...toAdd);
+      state.selectedIds = newSelection;
+      updateSelectionToolbar();
+      refreshRightDrawerIfOpen();
+      render();
+    }
+
+    function toggleLockSelected() {
+      if (state.selectedIds.size === 0) return;
+      const selectedItems = state.items.filter(i => state.selectedIds.has(i.id));
+      const allLocked = selectedItems.every(i => i.locked);
+      const nextLockState = !allLocked;
+      selectedItems.forEach(i => { i.locked = nextLockState; });
+      updateSelectionToolbar();
+      refreshRightDrawerIfOpen();
+      render();
+      showToast(nextLockState ? '選択した備品の位置を固定しました' : '位置の固定を解除しました');
+    }
+
+    function deleteSelectedItems() {
+      if (state.selectedIds.size === 0) return;
+      pushHistory();
+      state.items = state.items.filter(item => !state.selectedIds.has(item.id));
+      state.selectedIds.clear();
+      updateSelectionToolbar();
+      refreshRightDrawerIfOpen();
+      render();
+    }
+
+    function editSelectedItem() {
+      if (state.selectedIds.size !== 1) return;
+      const id = Array.from(state.selectedIds)[0];
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+
+      if (item.type === 'seating') {
+        openModal({
+          title: '席ブロックの編集',
+          bodyHtml: `
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-medium text-gray-700 mb-1">縦の列数（行）</label>
+                <input id="editSeatRows" type="number" min="1" max="30" value="${item.rows || 4}" class="w-full px-2.5 py-1.5 border border-gray-300 rounded-md" />
+              </div>
+              <div>
+                <label class="block font-medium text-gray-700 mb-1">横の席数（列）</label>
+                <input id="editSeatCols" type="number" min="1" max="60" value="${item.cols || 10}" class="w-full px-2.5 py-1.5 border border-gray-300 rounded-md" />
+              </div>
+            </div>
+            <div>
+              <label class="block font-medium text-gray-700 mb-1">中央通路の位置（0でなし）</label>
+              <input id="editSeatAisle" type="number" min="0" max="50" value="${item.aisleAfterCol || 0}" class="w-full px-2.5 py-1.5 border border-gray-300 rounded-md" />
+            </div>
+          `,
+          onConfirm: () => {
+            pushHistory();
+            const rows = Math.max(1, Math.min(30, parseInt(document.getElementById('editSeatRows').value, 10) || 4));
+            const cols = Math.max(1, Math.min(60, parseInt(document.getElementById('editSeatCols').value, 10) || 10));
+            const aisle = Math.max(0, Math.min(cols - 1, parseInt(document.getElementById('editSeatAisle').value, 10) || 0));
+            const dims = computeSeatingDimensions(rows, cols, aisle);
+            item.rows = rows;
+            item.cols = cols;
+            item.aisleAfterCol = aisle;
+            item.width = dims.width;
+            item.height = dims.height;
+            refreshRightDrawerIfOpen();
+            render();
+          }
+        });
+      } else if (item.type === 'text') {
+        openModal({
+          title: '文字ラベルの編集',
+          bodyHtml: `
+            <label class="block font-medium text-gray-700 mb-1">表示する文字</label>
+            <input id="editTextVal" type="text" value="${item.text || ''}" class="w-full px-3 py-1.5 border border-gray-300 rounded-md" />
+          `,
+          onConfirm: () => {
+            pushHistory();
+            item.text = document.getElementById('editTextVal').value.trim() || '文字';
+            refreshRightDrawerIfOpen();
+            render();
+          }
+        });
+      } else if (['net', 'mat', 'work_table', 'riser', 'shelf', 'door'].includes(item.type)) {
+        openModal({
+          title: 'サイズの編集',
+          bodyHtml: `
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-medium text-gray-700 mb-1">長さ・横幅 (m)</label>
+                <input id="editItemW" type="number" step="0.1" min="0.3" max="30" value="${item.width}" class="w-full px-2.5 py-1.5 border border-gray-300 rounded-md" />
+              </div>
+              <div>
+                <label class="block font-medium text-gray-700 mb-1">奥行・縦幅 (m)</label>
+                <input id="editItemH" type="number" step="0.1" min="0.2" max="20" value="${item.height}" class="w-full px-2.5 py-1.5 border border-gray-300 rounded-md" />
+              </div>
+            </div>
+          `,
+          onConfirm: () => {
+            pushHistory();
+            item.width = Math.max(0.3, Math.min(30, parseFloat(document.getElementById('editItemW').value) || item.width));
+            item.height = Math.max(0.2, Math.min(20, parseFloat(document.getElementById('editItemH').value) || item.height));
+            render();
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 7. UI STATE CONTROLS, MODALS & EXPORT
+    // =========================================================================
+    function setToolMode(mode) {
+      state.tool = mode;
+      state.arrayStart = null;
+      state.arrayPreviewEnd = null;
+      state.measureStart = null;
+      state.measurePreviewEnd = null;
+
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        const isActive = btn.dataset.tool === mode;
+        btn.className = isActive
+          ? 'tool-btn px-2.5 sm:px-3 py-1.5 rounded-md border text-xs font-medium flex items-center gap-1.5 transition cursor-pointer bg-[#e8f4ee] border-[#2e7d5b] text-[#1b5e43]'
+          : 'tool-btn px-2.5 sm:px-3 py-1.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer';
+      });
+
+      if (mode === 'array') {
+        canvas.style.cursor = 'crosshair';
+        updateInstructionBanner('始めの場所をクリック（やめるときは Esc キー）');
+      } else if (mode === 'measure') {
+        canvas.style.cursor = 'crosshair';
+        updateInstructionBanner('測りたい始めの場所をクリック（やめるときは Esc キー）');
+      } else {
+        canvas.style.cursor = 'default';
+        hideInstructionBanner();
+      }
+      render();
+    }
+
+    function updateInstructionBanner(text) {
+      const banner = document.getElementById('instructionBanner');
+      document.getElementById('instructionText').textContent = text;
+      banner.classList.remove('hidden');
+    }
+
+    function hideInstructionBanner() {
+      document.getElementById('instructionBanner').classList.add('hidden');
+    }
+
+    function updateSelectionToolbar() {
+      const bar = document.getElementById('selectionToolbar');
+      const editBtn = document.getElementById('btnEditSelected');
+      const lockBtn = document.getElementById('btnLockSelected');
+      const count = state.selectedIds.size;
+
+      if (count === 0) {
+        bar.classList.add('hidden');
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      const selectedItems = state.items.filter(i => state.selectedIds.has(i.id));
+      const allLocked = selectedItems.length > 0 && selectedItems.every(i => i.locked);
+      lockBtn.textContent = allLocked ? '解除' : '固定';
+
+      if (count === 1) {
+        const item = selectedItems[0];
+        const spec = EQUIPMENT_CATALOG.find(e => e.type === item?.type);
+        const lockTag = item?.locked ? '（固定中）' : '';
+        document.getElementById('selectionLabel').textContent = (spec ? spec.label : '選択中') + lockTag;
+        const resizableTypes = ['net', 'mat', 'work_table', 'riser', 'shelf', 'door'];
+        if (item && (item.type === 'seating' || item.type === 'text' || resizableTypes.includes(item.type))) {
+          editBtn.classList.remove('hidden');
+        } else {
+          editBtn.classList.add('hidden');
+        }
+      } else {
+        document.getElementById('selectionLabel').textContent = `${count}個選択中`;
+        editBtn.classList.add('hidden');
+      }
+    }
+
+    // --- Right Utility Drawers ---
+    function openRightDrawer(drawerName) {
+      if (state.activeDrawer === drawerName) {
+        closeRightDrawer();
+        return;
+      }
+      state.activeDrawer = drawerName;
+      document.getElementById('rightDrawerPanel').classList.remove('hidden');
+
+      document.querySelectorAll('.right-rail-btn').forEach(btn => {
+        const active = btn.dataset.drawer === drawerName;
+        btn.classList.toggle('bg-[#e8f4ee]', active);
+        btn.classList.toggle('text-[#1b5e43]', active);
+      });
+
+      renderRightDrawerContent();
+    }
+
+    function closeRightDrawer() {
+      state.activeDrawer = null;
+      document.getElementById('rightDrawerPanel').classList.add('hidden');
+      document.querySelectorAll('.right-rail-btn').forEach(btn => {
+        btn.classList.remove('bg-[#e8f4ee]', 'text-[#1b5e43]');
+      });
+    }
+
+    function refreshRightDrawerIfOpen() {
+      if (state.activeDrawer) renderRightDrawerContent();
+    }
+
+    function renderRightDrawerContent() {
+      const titleEl = document.getElementById('rightDrawerTitle');
+      const bodyEl = document.getElementById('rightDrawerBody');
+
+      if (state.activeDrawer === 'settings') {
+        titleEl.textContent = '部屋・コート設定';
+        bodyEl.innerHTML = `
+          <div class="space-y-3">
+            <div>
+              <label class="block font-medium text-gray-700 mb-1">部屋サイズだけ変更（配置を維持）</label>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" id="btnResizeGym" class="py-1 px-2 rounded border border-gray-200 hover:bg-gray-50 text-[11px] cursor-pointer">体育館 (30×20m)</button>
+                <button type="button" id="btnResizeClass" class="py-1 px-2 rounded border border-gray-200 hover:bg-gray-50 text-[11px] cursor-pointer">普通教室 (9×7m)</button>
+                <button type="button" id="btnResizeMusic" class="py-1 px-2 rounded border border-gray-200 hover:bg-gray-50 text-[11px] cursor-pointer">音楽室 (12×9m)</button>
+                <button type="button" id="btnResizeSpecial" class="py-1 px-2 rounded border border-gray-200 hover:bg-gray-50 text-[11px] cursor-pointer">特別教室 (12×9m)</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-medium text-gray-700 mb-1">部屋の横幅 (m)</label>
+                <input id="setGymWidth" type="number" min="4" max="60" step="0.5" value="${state.gymWidth}" class="w-full px-2.5 py-1.5 border border-gray-200 rounded-md" />
+              </div>
+              <div>
+                <label class="block font-medium text-gray-700 mb-1">部屋の縦幅 (m)</label>
+                <input id="setGymHeight" type="number" min="4" max="50" step="0.5" value="${state.gymHeight}" class="w-full px-2.5 py-1.5 border border-gray-200 rounded-md" />
+              </div>
+            </div>
+            <div>
+              <label class="block font-medium text-gray-700 mb-1">正面の設備</label>
+              <select id="setTopFixture" class="w-full px-2.5 py-1.5 border border-gray-200 rounded-md bg-white">
+                <option value="stage" ${state.topFixture === 'stage' ? 'selected' : ''}>ステージ（体育館）</option>
+                <option value="blackboard" ${state.topFixture === 'blackboard' ? 'selected' : ''}>黒板（教室・特別教室）</option>
+                <option value="music_blackboard" ${state.topFixture === 'music_blackboard' ? 'selected' : ''}>五線黒板（音楽室）</option>
+                <option value="none" ${state.topFixture === 'none' ? 'selected' : ''}>なし</option>
+              </select>
+            </div>
+            <hr class="border-gray-100" />
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="setBasketball" type="checkbox" ${state.showBasketball ? 'checked' : ''} class="rounded text-[#1b5e43]" />
+              <span>バスケットボールコート線</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="setVolleyball" type="checkbox" ${state.showVolleyball ? 'checked' : ''} class="rounded text-[#1b5e43]" />
+              <span>バレーボールコート線</span>
+            </label>
+          </div>
+        `;
+
+        document.getElementById('btnResizeGym').onclick = () => { applyRoomPreset('gym', false); renderRightDrawerContent(); };
+        document.getElementById('btnResizeClass').onclick = () => { applyRoomPreset('classroom', false); renderRightDrawerContent(); };
+        document.getElementById('btnResizeMusic').onclick = () => { applyRoomPreset('music', false); renderRightDrawerContent(); };
+        document.getElementById('btnResizeSpecial').onclick = () => { applyRoomPreset('special', false); renderRightDrawerContent(); };
+
+        document.getElementById('setGymWidth').onchange = e => {
+          state.gymWidth = Math.max(4, Math.min(60, parseFloat(e.target.value) || 30));
+          render();
+        };
+        document.getElementById('setGymHeight').onchange = e => {
+          state.gymHeight = Math.max(4, Math.min(50, parseFloat(e.target.value) || 20));
+          render();
+        };
+        document.getElementById('setTopFixture').onchange = e => {
+          state.topFixture = e.target.value;
+          state.showStage = e.target.value !== 'none';
+          render();
+        };
+        document.getElementById('setBasketball').onchange = e => {
+          state.showBasketball = e.target.checked;
+          render();
+        };
+        document.getElementById('setVolleyball').onchange = e => {
+          state.showVolleyball = e.target.checked;
+          render();
+        };
+      } else if (state.activeDrawer === 'list') {
+        titleEl.textContent = `配置した備品一覧（${state.items.length}件）`;
+        if (state.items.length === 0) {
+          bodyEl.innerHTML = `<p class="text-gray-400 text-center py-6">配置された備品はありません</p>`;
+          return;
+        }
+
+        const summary = {};
+        let totalSeats = 0;
+        state.items.forEach(it => {
+          const spec = EQUIPMENT_CATALOG.find(e => e.type === it.type);
+          const lbl = spec ? spec.label : it.type;
+          summary[lbl] = (summary[lbl] || 0) + 1;
+          if (it.type === 'seating') totalSeats += (it.rows || 4) * (it.cols || 10);
+          if (it.type === 'chair' || it.type === 'desk') totalSeats += 1;
+        });
+
+        let html = `<div class="bg-gray-50 rounded-lg p-2.5 space-y-1">
+          <div class="font-bold text-gray-700">合計集計</div>
+          ${Object.entries(summary).map(([k, v]) => `<div class="flex justify-between text-gray-600"><span>${k}</span><span>${v}個</span></div>`).join('')}
+          ${totalSeats > 0 ? `<div class="flex justify-between font-bold text-[#1b5e43] pt-1 border-t border-gray-200"><span>総座席・机数</span><span>${totalSeats}席</span></div>` : ''}
+        </div><div class="divide-y divide-gray-100">`;
+
+        state.items.forEach((it, idx) => {
+          const spec = EQUIPMENT_CATALOG.find(e => e.type === it.type);
+          const name = it.type === 'seating'
+            ? `席（${(it.rows || 4) * (it.cols || 10)}席）`
+            : it.type === 'text'
+              ? `文字「${it.text || ''}」`
+              : (spec ? spec.label : it.type);
+          html += `
+            <div class="py-2 flex items-center justify-between gap-2">
+              <button type="button" data-select-id="${it.id}" class="text-left hover:text-[#1b5e43] truncate flex-1 cursor-pointer">
+                <span class="text-gray-400 mr-1">${idx + 1}.</span>${name}
+                <span class="block text-[10px] text-gray-400">(${it.x.toFixed(1)}m, ${it.y.toFixed(1)}m)</span>
+              </button>
+              <button type="button" data-del-id="${it.id}" class="text-red-400 hover:text-red-600 px-1.5 py-0.5 cursor-pointer">削除</button>
+            </div>
+          `;
+        });
+        html += `</div>`;
+        bodyEl.innerHTML = html;
+
+        bodyEl.querySelectorAll('[data-select-id]').forEach(btn => {
+          btn.onclick = () => {
+            state.selectedIds.clear();
+            state.selectedIds.add(btn.dataset.selectId);
+            updateSelectionToolbar();
+            render();
+          };
+        });
+        bodyEl.querySelectorAll('[data-del-id]').forEach(btn => {
+          btn.onclick = () => {
+            pushHistory();
+            state.items = state.items.filter(i => i.id !== btn.dataset.delId);
+            state.selectedIds.delete(btn.dataset.delId);
+            updateSelectionToolbar();
+            renderRightDrawerContent();
+            render();
+          };
+        });
+      } else if (state.activeDrawer === 'measurements') {
+        titleEl.textContent = `測った線（${state.measurements.length}本）`;
+        if (state.measurements.length === 0) {
+          bodyEl.innerHTML = `<p class="text-gray-400 text-center py-6">「距離を測る」ボタンで図面上の2点間の距離を記録できます。</p>`;
+          return;
+        }
+        bodyEl.innerHTML = `
+          <div class="divide-y divide-gray-100">
+            ${state.measurements.map((m, idx) => {
+              const d = Math.hypot(m.x2 - m.x1, m.y2 - m.y1).toFixed(2);
+              return `
+                <div class="py-2 flex items-center justify-between">
+                  <div>
+                    <span class="font-bold text-gray-800">#${idx + 1}: ${d}m</span>
+                    <span class="block text-[10px] text-gray-400">(${m.x1.toFixed(1)}, ${m.y1.toFixed(1)}) → (${m.x2.toFixed(1)}, ${m.y2.toFixed(1)})</span>
+                  </div>
+                  <button type="button" data-del-m="${m.id}" class="text-red-500 hover:underline cursor-pointer">削除</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <button type="button" id="btnClearAllMeasures" class="mt-3 w-full py-1.5 rounded border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer">測った線をすべて消す</button>
+        `;
+
+        bodyEl.querySelectorAll('[data-del-m]').forEach(btn => {
+          btn.onclick = () => {
+            pushHistory();
+            state.measurements = state.measurements.filter(m => m.id !== btn.dataset.delM);
+            renderRightDrawerContent();
+            render();
+          };
+        });
+        const clrBtn = document.getElementById('btnClearAllMeasures');
+        if (clrBtn) {
+          clrBtn.onclick = () => {
+            pushHistory();
+            state.measurements = [];
+            renderRightDrawerContent();
+            render();
+          };
+        }
+      }
+    }
+
+    // --- Custom Modal Dialog ---
+    let activeModalConfirm = null;
+    function openModal({ title, bodyHtml, confirmText = 'OK', onConfirm }) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = bodyHtml;
+      const confirmBtn = document.getElementById('modalConfirmBtn');
+      confirmBtn.textContent = confirmText;
+
+      // Remove any extra dynamically injected buttons from previous modals
+      const footer = document.getElementById('modalFooter');
+      Array.from(footer.querySelectorAll('.extra-modal-btn')).forEach(el => el.remove());
+
+      activeModalConfirm = onConfirm;
+      document.getElementById('customModalBackdrop').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('customModalBackdrop').classList.add('hidden');
+      activeModalConfirm = null;
+    }
+
+    // --- Toast Notification ---
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastMessage');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    // --- Export PNG Image ---
+    function exportFloorPlanAsPNG() {
+      const exportCanvas = document.createElement('canvas');
+      exportCanvas.width = 1800;
+      exportCanvas.height = 1320;
+      const exportCtx = exportCanvas.getContext('2d');
+      render(exportCtx, exportCanvas.width, exportCanvas.height, true);
+
+      const title = document.getElementById('planTitle').textContent.trim() || '図面';
+      const link = document.createElement('a');
+      link.download = `${title}_${new Date().toISOString().slice(0, 10)}.png`;
+      link.href = exportCanvas.toDataURL('image/png');
+      link.click();
+      showToast('レイアウト画像をPNGで保存しました');
+    }
+
+    // --- Mobile Left Sidebar Helpers ---
+    function openMobileLeftSidebar() {
+      document.getElementById('leftSidebar').classList.remove('-translate-x-full');
+      document.getElementById('leftSidebarBackdrop').classList.remove('hidden');
+    }
+    function closeMobileLeftSidebar() {
+      document.getElementById('leftSidebar').classList.add('-translate-x-full');
+      document.getElementById('leftSidebarBackdrop').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 8. EVENT LISTENERS & BOOTSTRAP
+    // =========================================================================
+    function bindEvents() {
+      // Room Type Preset Buttons
+      document.querySelectorAll('.room-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const roomKey = btn.dataset.room;
+          if (state.items.length === 0) {
+            applyRoomPreset(roomKey, true);
+            closeMobileLeftSidebar();
+            return;
+          }
+          const presetName = ROOM_PRESETS[roomKey]?.name || '';
+          openModal({
+            title: `「${presetName}」へ切り替え`,
+            bodyHtml: `<p>「${presetName}」のサンプル配置を読み込みますか？それとも現在の備品を残したまま部屋の枠だけ変更しますか？</p>`,
+            confirmText: 'サンプル配置で切替',
+            onConfirm: () => {
+              applyRoomPreset(roomKey, true);
+              closeMobileLeftSidebar();
+            }
+          });
+          const footer = document.getElementById('modalFooter');
+          const keepBtn = document.createElement('button');
+          keepBtn.type = 'button';
+          keepBtn.className = 'extra-modal-btn px-3 py-1.5 rounded-md border border-[#1b5e43] bg-[#e5f3ec] hover:bg-[#d5ece0] text-[#1b5e43] text-xs font-bold cursor-pointer';
+          keepBtn.textContent = '配置を残して切替';
+          keepBtn.onclick = () => {
+            applyRoomPreset(roomKey, false);
+            closeModal();
+            closeMobileLeftSidebar();
+          };
+          footer.insertBefore(keepBtn, document.getElementById('modalConfirmBtn'));
+        });
+      });
+
+      // Equipment Category Filter Tabs
+      document.querySelectorAll('.equip-cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.paletteCategory = btn.dataset.cat;
+          updateCategoryButtons();
+          initEquipmentPalette();
+        });
+      });
+
+      document.getElementById('chkBadminton').addEventListener('change', e => {
+        state.showBadminton = e.target.checked;
+        render();
+      });
+
+      document.getElementById('btnStartArray').addEventListener('click', () => {
+        state.arrayType = document.getElementById('arrayItemType').value;
+        state.arrayCount = Math.max(2, Math.min(50, parseInt(document.getElementById('arrayItemCount').value, 10) || 10));
+        setToolMode('array');
+        closeMobileLeftSidebar();
+      });
+
+      // Top Header Buttons
+      document.getElementById('btnClearAll').addEventListener('click', () => {
+        openModal({
+          title: 'すべて消す',
+          bodyHtml: '<p>図面上のすべての備品と測った線を消去しますか？（「戻す」ボタンで元に戻せます）</p>',
+          confirmText: 'すべて消す',
+          onConfirm: () => {
+            pushHistory();
+            state.items = [];
+            state.measurements = [];
+            state.selectedIds.clear();
+            updateSelectionToolbar();
+            refreshRightDrawerIfOpen();
+            render();
+          }
+        });
+      });
+
+      document.getElementById('btnUndo').addEventListener('click', undo);
+      document.getElementById('btnRedo').addEventListener('click', redo);
+      document.getElementById('btnExportPNG').addEventListener('click', exportFloorPlanAsPNG);
+
+      // Plan Title Rename
+      document.getElementById('btnEditPlanTitle').addEventListener('click', () => {
+        const current = document.getElementById('planTitle').textContent;
+        openModal({
+          title: '図面名の変更',
+          bodyHtml: `<input id="inputPlanTitle" type="text" value="${current}" class="w-full px-3 py-1.5 border border-gray-300 rounded-md" />`,
+          onConfirm: () => {
+            const next = document.getElementById('inputPlanTitle').value.trim();
+            if (next) document.getElementById('planTitle').textContent = next;
+          }
+        });
+      });
+
+      // Toolbar Modes
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        btn.addEventListener('click', () => setToolMode(btn.dataset.tool));
+      });
+
+      document.getElementById('chkSnapHalf').addEventListener('change', e => {
+        state.snapToHalfMeter = e.target.checked;
+      });
+
+      document.getElementById('btnCancelMode').addEventListener('click', () => {
+        setToolMode('select');
+      });
+
+      // Zoom Controls
+      document.getElementById('btnZoomIn').addEventListener('click', () => {
+        state.zoom = Math.min(2.5, state.zoom + 0.15);
+        render();
+      });
+      document.getElementById('btnZoomOut').addEventListener('click', () => {
+        state.zoom = Math.max(0.5, state.zoom - 0.15);
+        render();
+      });
+      document.getElementById('btnZoomReset').addEventListener('click', () => {
+        state.zoom = 1.0;
+        state.panX = 0;
+        state.panY = 0;
+        render();
+      });
+
+      // Selection Floating Bar Actions
+      document.getElementById('btnEditSelected').addEventListener('click', editSelectedItem);
+      document.getElementById('btnRotateSelected').addEventListener('click', rotateSelectedItems);
+      document.getElementById('btnDuplicateSelected').addEventListener('click', duplicateSelectedItems);
+      document.getElementById('btnLockSelected').addEventListener('click', toggleLockSelected);
+      document.getElementById('btnDeleteSelected').addEventListener('click', deleteSelectedItems);
+
+      // Right Rail & Drawer
+      document.querySelectorAll('.right-rail-btn').forEach(btn => {
+        btn.addEventListener('click', () => openRightDrawer(btn.dataset.drawer));
+      });
+      document.getElementById('btnCloseRightDrawer').addEventListener('click', closeRightDrawer);
+      document.getElementById('btnMobileRightMenu').addEventListener('click', () => openRightDrawer('settings'));
+
+      // Mobile Left Drawer
+      document.getElementById('btnToggleLeftSidebar').addEventListener('click', openMobileLeftSidebar);
+      document.getElementById('btnCloseLeftSidebar').addEventListener('click', closeMobileLeftSidebar);
+      document.getElementById('leftSidebarBackdrop').addEventListener('click', closeMobileLeftSidebar);
+
+      // Modal Controls
+      document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+      document.getElementById('modalCancelBtn').addEventListener('click', closeModal);
+      document.getElementById('modalConfirmBtn').addEventListener('click', () => {
+        if (activeModalConfirm) activeModalConfirm();
+        closeModal();
+      });
+
+      // Unified Pointer Events on Canvas
+      canvas.addEventListener('pointerdown', handlePointerDown);
+      window.addEventListener('pointermove', handlePointerMove);
+      window.addEventListener('pointerup', handlePointerUp);
+      window.addEventListener('pointercancel', handlePointerUp);
+
+      // Mouse Wheel Zoom
+      canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.08 : 0.92;
+        state.zoom = Math.max(0.5, Math.min(2.5, state.zoom * factor));
+        render();
+      }, { passive: false });
+
+      // Keyboard Shortcuts (Esc, Delete, Undo/Redo, Arrow Nudge)
+      window.addEventListener('keydown', e => {
+        if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+
+        if (e.key === 'Escape') {
+          if (state.tool === 'array' || state.tool === 'measure') {
+            setToolMode('select');
+          } else {
+            state.selectedIds.clear();
+            updateSelectionToolbar();
+            render();
+          }
+        } else if (e.key === 'Delete' || e.key === 'Backspace') {
+          if (state.selectedIds.size > 0) {
+            e.preventDefault();
+            deleteSelectedItems();
+          }
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) redo();
+          else undo();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+          e.preventDefault();
+          redo();
+        } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && state.selectedIds.size > 0) {
+          e.preventDefault();
+          const step = e.shiftKey ? 0.1 : 0.5;
+          const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
+          const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
+          pushHistory();
+          state.items.forEach(it => {
+            if (state.selectedIds.has(it.id) && !it.locked) {
+              it.x = Math.round((it.x + dx) * 100) / 100;
+              it.y = Math.round((it.y + dy) * 100) / 100;
+            }
+          });
+          render();
+        }
+      });
+
+      // Responsive Canvas Resize Observer
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => render());
+        ro.observe(document.getElementById('canvasCard'));
+      }
+      window.addEventListener('resize', () => render());
+    }
+
+    // Start Application on Window Load
+    window.addEventListener('load', () => {
+      initEquipmentPalette();
+      bindEvents();
+      updateUndoRedoButtons();
+      render();
+    });
+  </script>
+</body>
+</html>
